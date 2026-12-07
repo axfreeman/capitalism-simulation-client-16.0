@@ -1,0 +1,44 @@
+{{ template "header.html" .}}
+{{ template "menu.html" .}}
+<div style="margin-top: 60px;">
+  <div class="w3-section w3-card-4 w3-serif" style="width:fit-content; margin:auto">
+    <header class="w3-container w3-blue">
+      <h3 class="w3-center"> Industry Stocks </h3>
+    </header>
+    <table>
+      <thead>
+        <tr>
+          <th>Link</th>
+          <th>Time Stamp</th>
+          <th>Usage Type</th>
+          <th>Industry</th>
+          <th>Commodity</th>
+          <th style="text-align:center">Size</th>
+          <th style="text-align:center">Value</th>
+          <th style="text-align:center">Price</th>
+          <th style="text-align:center">Coefficient</th>
+          <th style="text-align:center">Demand</th>
+        </tr>
+      </thead>
+      <tbody>
+        <!--Loop over the industry stocks -->
+        {{range .IndustryStockViews }}
+        <tr>
+          {{ Link . `industry_stock` `Id` }}
+          {{ Show . "TimeStamp" }}
+          {{ ShowString . "UsageType" }}
+          {{ StockIndustryLink . }}
+          {{ IndustryStockCommodityLink .}}
+          {{ Show . "Size" }}
+          {{ Show . "Value" }}
+          {{ Show . "Price" }}
+          {{ ShowDecimal . "Requirement" }}
+          {{ Show . "Demand" }}
+        </tr>
+        {{end}}
+      </tbody>
+    </table>
+  </div>
+  <h4 class="w3-red">{{ .Message }}</h4>
+</div>
+{{ template "footer.html" .}}

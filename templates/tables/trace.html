@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="/static/js/jquery.min.js"></script>
+  <script type="text/javascript" src="/static/js/jquery.accordion.js"></script>
+  <link rel="stylesheet" type="text/css" href="/static/css/jquery.accordion.css">
+  <title>Trace</title>
+</head>
+
+<body>
+  <section id="demo" data-accordion-group>
+    <!--Loop over the trace record-->
+    {{range .Trace }}
+    {{ . }}
+    {{ end }}
+    </div>
+    </article>
+  </section>
+
+
+
+  <script>$(document).ready(function () {
+      $('#demo [data-accordion]').accordion();
+    });
+  </script>
+
+</body>
+
+</html>
