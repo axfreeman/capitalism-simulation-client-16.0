@@ -27,7 +27,7 @@ func AuthRoutes() {
 	Router.HandleFunc("/auth/login", auth.LoginFormDisplay)
 	Router.HandleFunc("/auth/loginauth", auth.LoginAuthHandler)
 	Router.HandleFunc("/auth/logout", auth.LogoutHandler)
-	Router.HandleFunc("/auth/register", auth.RegisterHandler)
+	Router.HandleFunc("/auth/register", auth.RegisterAuthHandler)
 	Router.HandleFunc("/auth/registerauth", auth.RegisterAuthHandler)
 
 	Router.HandleFunc("/about", auth.Auth(controllers.AboutHandler))
@@ -67,7 +67,8 @@ func AuthRoutes() {
 	Router.HandleFunc("/", auth.Auth(controllers.ShowIndexPage))
 	Router.HandleFunc(`/download`, auth.Auth(controllers.Download))
 	Router.HandleFunc(`/all-display-data`, auth.Auth(controllers.AllDisplayData))
-
+	// TODO temporary test
+	Router.HandleFunc("/test-auth-login", auth.ProcessLoginSubmit)
 	// TODO purely temporary fix to send reset instruction to API
 	// for developmental use when we have no internet
 	Router.HandleFunc(`/reset`, auth.Auth(controllers.Reset))

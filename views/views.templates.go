@@ -66,6 +66,9 @@ type TemplateData struct {
 //	     if the user has no simulations, just the template list
 //	     otherwise, the output data the users current simulation
 func CreateTemplateData(u *models.User, message string) TemplateData {
+	if u == nil {
+        u = &models.User{}
+	}
 	logging.TraceInfof(logging.BrightYellow, "TemplateData is retrieving data for user %s with simulationID %d", u.UserName, u.CurrentSimulationID)
 	if u.CurrentSimulationID == 0 {
 		logging.TraceInfo(logging.BrightYellow, "User has no simulations")
