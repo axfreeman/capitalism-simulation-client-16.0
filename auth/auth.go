@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/gorilla/sessions"
-	"golang.org/x/crypto/bcrypt"
 )
 
 var Store = sessions.NewCookieStore([]byte("super-secret-password")) //TODO security
@@ -39,12 +38,6 @@ type FastAPIRegisterRequest struct {
 	Email    string `json:"email"`
 }
 
-// registerHandler serves form for registering new users
-// REDUNDANT: This is now handled by RegisterAuthHandler
-func RegisterHandler(w http.ResponseWriter, r *http.Request) {
-	views.Tpl.ExecuteTemplate(w, "register.html", nil)
-}
-
 // Services a post request to create a new registered user from user data in a form,
 // validates the form, and checks for duplicates in the local RegisteredUser database.
 //
@@ -60,13 +53,14 @@ func RegisterAuthHandler(w http.ResponseWriter, r *http.Request) {
 	var username string
 	var email string
 
+	// This branch is for when the user just navigates to the registration page. It serves the registration form.
 	if r.Method == http.MethodGet {
 		logging.TraceInfo(logging.BrightGreen, "Enter RegisterHandler with GET method")
 		views.Tpl.ExecuteTemplate(w, "register.html", nil)
-		// views.Tpl.ExecuteTemplate(w, "register.html", views.CreateTemplateData(&models.User{}, ""))
 		return
 	}
 	
+	// This branch is for when the user submits the registration form. It processes the form data.
 	logging.TraceInfo(logging.BrightGreen, "Enter RegisterAuthHandler with POST method")
 	// validate the form
 	if r.ParseForm() != nil {
@@ -146,84 +140,6 @@ func RegisterAuthHandler(w http.ResponseWriter, r *http.Request) {
 	// Bounce straight to your login template screen
 	views.Tpl.ExecuteTemplate(w, "login.html", nil)
 	// http.Redirect(w, r, "/login", http.StatusSeeOther)
-
-
-	
-// OLD CODE: This was the original code that sent the registration request to FastAPI. It has been commented out because we now send the request to the server instead, which handles the FastAPI communication internally.
-	// apiURL := "http://localhost:8000/auth/register" // FastAPI register path
-	// client := &http.Client{Timeout: 5 * time.Second}
-	
-	// resp, err := client.Post(apiURL, "application/json", bytes.NewBuffer(payload))
-
-	// if err != nil || resp.StatusCode != http.StatusCreated { // Or http.StatusOK depending on your API
-	// 	logging.TraceInfo(logging.Red, fmt.Sprintf("REGISTRATION REJECTED: FastAPI turned down provisioning for %s", username))
-		
-	// 	var alertBytes []byte
-	// 	alertBytes = fmt.Appendf(alertBytes, "Registration failed on authentication server.")
-	// 	w.Write(alertBytes)
-	// 	return
-	// }
-	// defer resp.Body.Close()	
-
-	// logging.TraceInfo(logging.BrightGreen, "Registration accepted by FastAPI backend. Proceeding to create local user record.")
-
-	// // Create a local Registered user
-	// registeredUser := models.NewRegisteredUser(username, string(hash), "")
-	// registeredUserServerRequest := FastAPIRegisterRequest{Username: username, Password: password, Email: email}
-	// logging.TraceInfo(logging.BrightGreen, "Prototype new user record created")
-
-	// // send the skeleton details to the server to construct a fullblown user
-	// // unless one already exists, in which case flag an error and return to the form
-	// body, _ := json.Marshal(registeredUserServerRequest)
-	// req, err = http.NewRequest("POST", config.Config.ApiSource+"/auth/register", bytes.NewBuffer(body))
-	// if err != nil {
-	// 	logging.TraceErrorf("Error constructing server request: %v", err)
-	// 	views.Tpl.ExecuteTemplate(w, "register.html", messageData{Message: fmt.Sprintf("Error constructing server request:%v", err), Username: "admin"})
-	// 	return
-	// }
-	// req.Header.Set("Content-Type", "application/json")
-	// req.Header.Add("x-api-key", config.Config.AdminKey)
-	// client = &http.Client{}
-	// logging.TraceInfo(logging.BrightGreen, "Sending request to server to create new user record")
-	// res, err = client.Do(req)
-	// if err != nil {
-	// 	logging.TraceErrorf("Server returned error:%v", err)
-	// 	views.Tpl.ExecuteTemplate(w, "register.html", messageData{Message: fmt.Sprintf("Server returned error:%v", err), Username: "admin"})
-	// 	return
-	// }
-	// respBody, _ := io.ReadAll(res.Body)
-	// defer res.Body.Close()
-	// logging.TraceInfof(logging.BrightGreen, "Server returned status %d and said:%s", res.StatusCode, string(respBody))
-	// registered already on the server? Return to the form with a message
-	// if res.StatusCode == http.StatusConflict {
-	// 	logging.TraceInfo(logging.BrightGreen, "This user is already registered on the server. No new action taken")
-	// 	views.Tpl.ExecuteTemplate(w, "register.html", messageData{Message: "This user is already registered on the server. Please log in or use a different username.", Username: "admin"})
-	// 	return
-	// }
-
-	// if res.StatusCode != http.StatusCreated {
-	// 	errorReport := fmt.Sprintf("The server could not create the new record and returned status code %d", res.StatusCode)
-	// 	logging.TraceError(errorReport)
-	// 	views.Tpl.ExecuteTemplate(w, "register.html", messageData{Message: fmt.Sprintf("Could not create the new record: status code:%d", res.StatusCode), Username: "admin"})
-	// 	return
-	// }
-
-	// if res.StatusCode == http.StatusConflict {
-	// 	logging.TraceInfof(logging.BrightGreen, "User %s is already registered on the server. No worries", username)
-	// } else {
-	// 	logging.TraceInfof(logging.BrightGreen, "Server is registering the user")
-	// }
-
-
-
-	// //retrieve the apikey that the server generated
-	// //TODO generate secure apikeys (in the API)
-	// json.Unmarshal(body, &ServerData)
-	// registeredUser.ApiKey = ServerData.ApiKey
-
-	// // Save the user to the database
-	// db.DataBase.CreateRegisteredUser((registeredUser))
-	// views.Tpl.ExecuteTemplate(w, "login.html", nil)
 }
 
 // loginHandler serves a form for users to login with
@@ -234,27 +150,73 @@ func LoginFormDisplay(w http.ResponseWriter, r *http.Request) {
 }
 
 // loginAuthHandler authenticates user login
+
 func LoginAuthHandler(w http.ResponseWriter, r *http.Request) {
 	var registeredUser *models.RegisteredUser
 	var err error
 
 	logging.TraceInfo(logging.BrightGreen, "Enter LoginAuthHandler")
 
+	// 1. EXTRACT FORM VALUES NATIVELY
 	r.ParseForm()
 	username := r.FormValue("username")
 	password := r.FormValue("password")
-	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("Request to log in from User %s with password %s", username, password))
-	if registeredUser, err = db.DataBase.FindRegisteredUser(username); err != nil {
-		logging.TraceError(fmt.Sprintf("User %s is not registered", username))
+	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("Request to log in from User %s", username))
+
+	// 2. NEW LOGIC: PACKAGE AND DISPATCH TO FASTAPI FOR VALIDATION
+	loginPayload := map[string]string{
+		"username": username,
+		"password": password,
+	}
+	body, _ := json.Marshal(loginPayload)
+
+	req, err := http.NewRequest("POST", config.Config.ApiSource+"/auth/login", bytes.NewBuffer(body))
+	if err != nil {
+		logging.TraceError("Error constructing backend login request")
+		return
+	}
+	req.Header.Set("Content-Type", "application/json")
+
+	client := &http.Client{Timeout: 5 * time.Second}
+	res, err := client.Do(req)
+	if err != nil {
+		logging.TraceError(fmt.Sprintf("Could not connect to FastAPI server: %v", err))
+		views.Tpl.ExecuteTemplate(w, "login.html", "Authentication server unreachable")
+		return
+	}
+	defer res.Body.Close()
+
+	// 3. CHECK FASTAPI'S VERDICT (REPLACES THE OLD BCRYPT CHECK)
+	if res.StatusCode == http.StatusUnauthorized {
+		logging.TraceError("Incorrect password or username rejected by FastAPI")
 		views.Tpl.ExecuteTemplate(w, "login.html", "Check the username and the password")
 		return
 	}
-	err = bcrypt.CompareHashAndPassword([]byte(registeredUser.Password), []byte(password))
-	if err != nil {
-		logging.TraceError("Incorrect password")
-		views.Tpl.ExecuteTemplate(w, "login.html", nil)
+
+	if res.StatusCode != http.StatusOK {
+		logging.TraceError(fmt.Sprintf("Backend returned an unexpected status code: %d", res.StatusCode))
+		views.Tpl.ExecuteTemplate(w, "login.html", "Server error during authentication")
 		return
 	}
+
+	// 4. PARSE THE API KEY GENERATED BY PYTHON
+	respBody, _ := io.ReadAll(res.Body)
+	var loginResponse struct {
+		ApiKey   string `json:"api_key"`
+		Username string `json:"username"`
+	}
+	json.Unmarshal(respBody, &loginResponse)
+
+	// 5. ATTEMPT TO HYDRATE THE LOCAL DATABASE PROFILE SKELETON
+	registeredUser, err = db.DataBase.FindRegisteredUser(username)
+	if err != nil {
+		// Fallback: If they exist in Python but are missing locally, provision them here
+		registeredUser = models.NewRegisteredUser(username, "", loginResponse.ApiKey)
+		db.DataBase.CreateRegisteredUser(registeredUser)
+	}
+
+	// ─── END OF THE REPLACED TOP HALF ───
+	// ─── YOUR ORIGINAL CODE CONTINUES UNTOUCHED BELOW ───
 
 	// Send the Registered User's name to the server and retrieve a fullblown user.
 	user := models.NewUser(username)
@@ -289,6 +251,61 @@ func LoginAuthHandler(w http.ResponseWriter, r *http.Request) {
 	user.CurrentPage = models.CurrentPageType{Url: "welcome.html", Id: 0}
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, messageData{Message: "", Username: user.UserName})
 }
+
+	// var registeredUser *models.RegisteredUser
+	// var err error
+
+	// logging.TraceInfo(logging.BrightGreen, "Enter LoginAuthHandler")
+
+	// r.ParseForm()
+	// username := r.FormValue("username")
+	// password := r.FormValue("password")
+	// logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("Request to log in from User %s with password %s", username, password))
+	// if registeredUser, err = db.DataBase.FindRegisteredUser(username); err != nil {
+	// 	logging.TraceError(fmt.Sprintf("User %s is not registered", username))
+	// 	views.Tpl.ExecuteTemplate(w, "login.html", "Check the username and the password")
+	// 	return
+	// }
+	// err = bcrypt.CompareHashAndPassword([]byte(registeredUser.Password), []byte(password))
+	// if err != nil {
+	// 	logging.TraceError("Incorrect password")
+	// 	views.Tpl.ExecuteTemplate(w, "login.html", nil)
+	// 	return
+	// }
+
+	// // Send the Registered User's name to the server and retrieve a fullblown user.
+	// user := models.NewUser(username)
+	// status, err := api.AdminGetRequest(config.Config.ApiSource+"/admin/user/"+username, &user)
+	// logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The server responded with status %d and error %v", status, err))
+	// if status != http.StatusOK {
+	// 	logging.TraceError("The server doesn't know this user, sorry")
+	// 	views.Tpl.ExecuteTemplate(w, "login.html", "Check username and password")
+	// 	return
+	// }
+	// // Override local registeredUser store with the apikey supplied by the server.
+	// // They should be the same anyhow but this is an added precaution.
+	// registeredUser.ApiKey = user.ApiKey
+
+	// // save the name in the authentication store
+	// session, _ := Store.Get(r, "session") // session struct has field make(map[interface{}]interface{})
+	// session.Values["userID"] = username
+	// session.Save(r, w) // save before writing to response/return from handler
+	// logging.TraceInfof(logging.BrightGreen, "User %s has successfully logged in with apikey %s", registeredUser.UserName, registeredUser.ApiKey)
+
+	// // Add the fullblown user to the client list of logged-in users
+	// models.LoggedInUsers[username] = user
+
+	// //Grab all the templates from the server
+	// //See note in DOCS folder
+	// api.FetchRemoteTemplates()
+
+	// //Grab this user's data from the server TODO degrade gracefully if this doesn't work
+	// logging.TraceInfof(logging.BrightGreen, "the user's current simulation is %d", user.CurrentSimulationID)
+
+	// // display the welcome screen
+	// user.CurrentPage = models.CurrentPageType{Url: "welcome.html", Id: 0}
+	// views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, messageData{Message: "", Username: user.UserName})
+
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	logging.TraceInfo(logging.BrightGreen, "Entered LogoutHandler")
