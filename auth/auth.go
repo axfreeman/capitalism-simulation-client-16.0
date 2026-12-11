@@ -170,6 +170,7 @@ func LoginAuthHandler(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := json.Marshal(loginPayload)
 
+	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The request that is going to the API is %s", body))
 	req, err := http.NewRequest("POST", config.Config.ApiSource+"/auth/login", bytes.NewBuffer(body))
 	if err != nil {
 		logging.TraceError("Error constructing backend login request")
@@ -388,7 +389,7 @@ func ProcessLoginSubmit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	apiURL := "http://localhost:8000/auth/login"
+	apiURL := "http://dummiesunited.com"
 	client := &http.Client{Timeout: 5 * time.Second}
 	resp, err := client.Post(apiURL, "application/json", bytes.NewBuffer(authPayload))
 	

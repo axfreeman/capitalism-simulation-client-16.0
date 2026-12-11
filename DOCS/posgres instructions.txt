@@ -1,0 +1,17 @@
+CREATE USER admin WITH PASSWORD 'insecure';
+CREATE DATABASE simulation OWNER admin;
+GRANT ALL PRIVILEGES ON DATABASE simulation TO admin;
+
+
+CREATE USER db_admin WITH PASSWORD 'sfh&5$rtWE!s';
+CREATE DATABASE simulation OWNER db_admin;
+GRANT ALL PRIVILEGES ON DATABASE simulation TO db_admin;
+
+
+.env file
+
+DATABASE_URL=postgresql://db_admin:sfh&5$rtWE!s@127.0.0.1:5432/simulation
+SECRET_KEY=09d25e094faa6ca2556c818166b7a9563b93f7099f6f0f4caa6cf63b88e8d3e7
+ALGORITHM=HS256
+ACCESS_TOKEN_EXPIRE_MINUTES=60
+API_KEY=9d207bf0
