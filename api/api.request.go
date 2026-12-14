@@ -28,8 +28,9 @@ import (
 //	url:appended to apiSource to tell the server what to do.
 //	Returns:byte array with server response, error if anything went wrong
 func UserGetRequest(apiKey string, url string) ([]byte, error) {
-	// uncomment for more verbose diagnostics
-	// logging.TraceInfof(logging.Cyan, "UserGetRequest was called with apiKey %s and path %s", apiKey, url)
+	// uncomment for less verbose diagnostics
+	logging.TraceInfof(logging.Cyan, "UserGetRequest was called with apiKey %s and path %s", apiKey, url)
+	
 	resp, err := http.NewRequest("GET", config.Config.ApiSource+url, bytes.NewBuffer([]byte(`{"origin":"Simulation-client"}`)))
 	if err != nil {
 		logging.TraceInfof(logging.Red, "Malformed client request:%v", err)
@@ -205,6 +206,7 @@ func FetchRemoteTemplates() error {
 		return errors.New(errorReport)
 	}
 	logging.TraceInfo(logging.Cyan, "Templates retrieved from server")
+	
 	return nil
 }
 
@@ -226,6 +228,7 @@ func LoadRegisteredUsers() error {
 		}
 		item.Password = string(hash)
 		db.DataBase.CreateRegisteredUser(&item)
+		logging.TraceInfo(logging.Purple, "User "+item.UserName+" added to local database")		
 	}
 
 	logging.TraceInfo(logging.Purple, "Registered Users Loaded")
