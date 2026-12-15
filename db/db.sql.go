@@ -3,6 +3,7 @@ package db
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 	"log"
 	"os"
 	"simulation-client/config"
@@ -116,6 +117,10 @@ func (s SQLDbStruct) List() string {
 		row.Scan(&username, &password)
 		log.Println("User: ", username, " ", password)
 	}
+	if err := row.Err(); err != nil {
+		log.Println("Row iteration failed:", err)
+		return fmt.Sprintf("Error completing database listing: %v", err)
+	}	
 	return "Completed Listing of the database"
 }
 

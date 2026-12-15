@@ -1,7 +1,6 @@
 package models
 
 import (
-	"log"
 	"simulation-client/logging"
 )
 
@@ -10,7 +9,8 @@ func (u *User) GetCurrentSimulation() *Simulation {
 	s, ok := u.Simulations[u.CurrentSimulationID]
 	if !ok {
 		logging.TraceErrorf("could not retrieve the simulation with id %d", u.CurrentSimulationID)
-		log.Fatalf("could not retrieve the simulation with id %d", u.CurrentSimulationID) //TODO very temporary
+		// log.Fatalf("could not retrieve the simulation with id %d", u.CurrentSimulationID) //TODO very temporary
+		return nil
 	}
 	return s
 }

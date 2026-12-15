@@ -1,7 +1,10 @@
 package views
 
 import (
+	"fmt"
 	"html/template"
+	"runtime/debug"
+	"simulation-client/errors"
 	"simulation-client/logging"
 	"simulation-client/models"
 )
@@ -65,10 +68,57 @@ type TemplateData struct {
 //		returns:
 //	     if the user has no simulations, just the template list
 //	     otherwise, the output data the users current simulation
-func CreateTemplateData(u *models.User, message string) TemplateData {
+func CreateTemplateData(u *models.User, message string) (templateData TemplateData) {
+// Safely catch any data corruption panic
 	if u == nil {
-        u = &models.User{}
+		u = &models.User{}
 	}
+
+	defer func() {
+		if r := recover(); r != nil {
+			stackTrace := debug.Stack()
+			
+			// 1. Export the internal state memory to a text log file
+			logFile := errors.WriteCorruptionLog(u, r, stackTrace)
+			
+			logging.TraceErrorf("CRITICAL DATA CORRUPTION CAUGHT. Log exported to: %s", logFile)
+			
+			// 2. Override the response to gracefully degrade and inform the user
+			failMessage := fmt.Sprintf(
+				"Data corruption detected inside your user profile. Please send the log file '%s' to the developer to resolve this.",
+				logFile,
+			)
+			if message != "" {
+				failMessage = message + " | " + failMessage
+			}
+
+			username := "UNKNOWN"
+			if u != nil {
+				username = u.UserName
+			}
+
+			// 3. Populate a clean, flat fallback structure so the Go client UI stays alive
+			templateData = TemplateData{
+				Title:              "Profile System Error",
+				Simulations:        nil,
+				Templates:          &models.TemplateList,
+				Count:              0,
+				Username:           username,
+				State:              "CORRUPTED",
+				SetPriceMode:       "Auto",
+				DisplayDimension:   "Size",
+				ViewedState:        "CORRUPTED",
+				ComparatorState:    "CORRUPTED",
+				CommodityViews:     nil,
+				IndustryViews:      nil,
+				IndustryStockViews: nil,
+				ClassStockViews:    nil,
+				Trace:              nil,
+				Message:            failMessage, // Displayed safely inside your UI status message zone
+			}
+		}
+	}()
+
 	logging.TraceInfof(logging.BrightYellow, "TemplateData is retrieving data for user %s with simulationID %d", u.UserName, u.CurrentSimulationID)
 	if u.CurrentSimulationID == 0 {
 		logging.TraceInfo(logging.BrightYellow, "User has no simulations")
@@ -92,7 +142,8 @@ func CreateTemplateData(u *models.User, message string) TemplateData {
 		}
 	}
 
-	// retrieve comparator and viewed records for all data objects
+	// if the simulation exists, retrieve the data from the current simulation
+	// i.e. retrieve comparator and viewed records for all data objects
 	// to prepare for entry into Views in the DisplayData object
 
 	// uncomment for diagnostics
@@ -110,8 +161,8 @@ func CreateTemplateData(u *models.User, message string) TemplateData {
 	csv := ViewedObjects[models.ClassStock](*u, `class_stocks`)
 	csc := ComparedObjects[models.ClassStock](*u, `class_stocks`)
 
-	// Create the DisplayData object
-	templateData := TemplateData{
+	// Create the DisplayData object from the retrieved data and return it to the caller
+	templateData = TemplateData{
 		Title:              "Hello",
 		Templates:          &models.TemplateList,
 		Username:           u.UserName,
