@@ -74,6 +74,15 @@ func CreateTemplateData(u *models.User, message string) (templateData TemplateDa
 		u = &models.User{}
 	}
 
+// ORPHAN GUARD: Verify the active simulation actually exists in local memory
+	if u.CurrentSimulationID != 0 && u.GetCurrentSimulation() == nil {
+		logging.TraceInfof(logging.BrightYellow, "Orphaned simulationID %d detected for user %s. Resetting to 0.", u.CurrentSimulationID, u.UserName)
+		u.CurrentSimulationID = 0
+		
+		// TODO: Fire a background call to tell the API server to clear the orphaned pointer too
+		// go api.ClearCurrentSimulation(u.UserName)
+	}
+
 	defer func() {
 		if r := recover(); r != nil {
 			stackTrace := debug.Stack()
@@ -114,7 +123,7 @@ func CreateTemplateData(u *models.User, message string) (templateData TemplateDa
 				IndustryStockViews: nil,
 				ClassStockViews:    nil,
 				Trace:              nil,
-				Message:            failMessage, // Displayed safely inside your UI status message zone
+				Message:            failMessage, // Displayed safely inside UI status message zone
 			}
 		}
 	}()
