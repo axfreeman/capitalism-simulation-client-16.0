@@ -29,7 +29,7 @@ import (
 //	Returns:byte array with server response, error if anything went wrong
 func UserGetRequest(apiKey string, url string) ([]byte, error) {
 	// uncomment for less verbose diagnostics
-	logging.TraceInfof(logging.Cyan, "UserGetRequest was called with apiKey %s and path %s", apiKey, url)
+	// logging.TraceInfof(logging.Cyan, "UserGetRequest was called with apiKey %s and path %s", apiKey, url)
 	
 	resp, err := http.NewRequest("GET", config.Config.ApiSource+url, bytes.NewBuffer([]byte(`{"origin":"Simulation-client"}`)))
 	if err != nil {

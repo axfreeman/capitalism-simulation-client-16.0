@@ -14,7 +14,11 @@
       <span class="w3-text">Set Unit Prices</span>
       <img src="/static/img/currency-usd-off.png" alt="value" style="width:24px;height:24px;" />
     </a>
+    
+    {{ if eq .Username "admin" }}
     <a class=" w3-button" href="/reset">X!</a>
+    {{ end }}
+
     {{ template "arrows-and-states.html" . }}
     {{ template "dimension-chooser.html" . }}
 

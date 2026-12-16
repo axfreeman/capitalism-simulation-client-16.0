@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"html/template"
 	"reflect"
+	"simulation-client/logging"
 	"simulation-client/models"
 )
 
@@ -48,12 +49,13 @@ func (i *IndustryView) ComparedField(f string) string {
 func CreateIndustryView(v *models.Industry, c *models.Industry) Viewer {
 	// Create a Viewer for the constant capitals
 	l := len(v.Constant)
-	fmt.Println("Creating a slice of constant capitals of length ", l)
+	logging.TraceInfo(logging.Cyan,	fmt.Sprintf("Creating a slice of constant capitals of length %d", l))
+
 	cStocks := make([]*IndustryStockView, l)
 	for i := 0; i < l; i++ {
 		cStocks[i] = &IndustryStockView{v.Constant[i], c.Constant[i]}
 	}
-	fmt.Println("Creating the headers")
+	logging.TraceInfo(logging.Cyan,	"Creating the headers")
 
 	headers := map[string]header{
 		"1": {"I", "Industry", "40%"},
@@ -103,16 +105,16 @@ func (c *IndustryStockView) Compared() any {
 func IndustryViews(v *[]models.Industry, c *[]models.Industry) *[]Viewer {
 	var views = make([]Viewer, len(*v))
 	for i := range *v {
-		fmt.Printf("Creating industry view %d\n", i)
+		logging.TraceInfo(logging.BrightCyan,fmt.Sprintf("Creating industry view %d", i))
 		view := CreateIndustryView(&(*v)[i], &(*c)[i])
 		views[i] = view
 		iview := view.(*IndustryView)
 		constants := iview.ConstantViews
 		for j := range *constants {
-			fmt.Printf("Examining Constant capital %d of industry %d\n", j, i)
+			logging.TraceInfo(logging.Cyan,fmt.Sprintf("Examining Constant capital %d of industry %d", j, i))
 			// TODO here (development only) check the details of this constant capital
 			oneConstant := (*constants)[j]
-			fmt.Println("This constant is called ", oneConstant.ComparedField(`Name`))
+			logging.TraceInfo(logging.Cyan,fmt.Sprintf("This constant is called %s", oneConstant.ComparedField(`Name`)))
 
 		}
 	}
