@@ -30,3 +30,6 @@ crash*.txt
 
 logging.log
 sqlite.db
+
+# Note files
+DOCS/
