@@ -280,94 +280,94 @@ func Auth(HandlerFunc http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-type FastAPIAuthRequest struct {
-	Username string `json:"username"`
-	Password string `json:"password"`
-}
+// type FastAPIAuthRequest struct {
+// 	Username string `json:"username"`
+// 	Password string `json:"password"`
+// }
 
-type FastAPIAuthResponse struct {
-	ApiKey string `json:"api_key"`
-}
+// type FastAPIAuthResponse struct {
+// 	ApiKey string `json:"api_key"`
+// }
 
-func ProcessLoginSubmit(w http.ResponseWriter, r *http.Request) {
-	// if the user just navigates to the page (GET) -> Display the HTML Form
-	if r.Method == http.MethodGet {
-		// Pass an empty user model to let the template compile cleanly
-		views.Tpl.ExecuteTemplate(w, "login.html", views.CreateTemplateData(nil, ""))
-		return
-	}
+// func ProcessLoginSubmit(w http.ResponseWriter, r *http.Request) {
+// 	// if the user just navigates to the page (GET) -> Display the HTML Form
+// 	if r.Method == http.MethodGet {
+// 		// Pass an empty user model to let the template compile cleanly
+// 		views.Tpl.ExecuteTemplate(w, "login.html", views.CreateTemplateData(nil, ""))
+// 		return
+// 	}
 
-	// If the user submits the form (POST) -> Authenticate with FastAPI
-	if r.Method == http.MethodPost {
-		username := r.FormValue("username")
-		password := r.FormValue("password")
+// 	// If the user submits the form (POST) -> Authenticate with FastAPI
+// 	if r.Method == http.MethodPost {
+// 		username := r.FormValue("username")
+// 		password := r.FormValue("password")
 
-		if username == "" || password == "" {
-			logging.TraceInfo(logging.Red, "SUBMISSION REJECTED: Blank credentials submitted.")
-			// Return them to the form with an alert
-			return
-		}
-		logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Verifying credentials for user: %s", username))
+// 		if username == "" || password == "" {
+// 			logging.TraceInfo(logging.Red, "SUBMISSION REJECTED: Blank credentials submitted.")
+// 			// Return them to the form with an alert
+// 			return
+// 		}
+// 		logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Verifying credentials for user: %s", username))
 		
-	// Accept query strings for easy manual browser URL execution testing
-	username = r.FormValue("username")
-	password = r.FormValue("password")
+// 	// Accept query strings for easy manual browser URL execution testing
+// 	username = r.FormValue("username")
+// 	password = r.FormValue("password")
 	
-	if username == "" { username = "testuser" }
-	if password == "" { password = "testpassword" }
+// 	if username == "" { username = "testuser" }
+// 	if password == "" { password = "testpassword" }
 
-	// Highlight-start
-	logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Dispatching authentication payload to FastAPI for user: %s", username))
-	// Highlight-end
+// 	// Highlight-start
+// 	logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Dispatching authentication payload to FastAPI for user: %s", username))
+// 	// Highlight-end
 	
-	authPayload, err := json.Marshal(FastAPIAuthRequest{Username: username, Password: password})
-	if err != nil {
-		logging.TraceInfo(logging.Red, "ERROR: Failed to marshal outbound JSON credentials payload")
-		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-		return
-	}
+// 	authPayload, err := json.Marshal(FastAPIAuthRequest{Username: username, Password: password})
+// 	if err != nil {
+// 		logging.TraceInfo(logging.Red, "ERROR: Failed to marshal outbound JSON credentials payload")
+// 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+// 		return
+// 	}
 
-	apiURL := "http://dummiesunited.com"
-	client := &http.Client{Timeout: 5 * time.Second}
-	resp, err := client.Post(apiURL, "application/json", bytes.NewBuffer(authPayload))
+// 	apiURL := "http://dummiesunited.com"
+// 	client := &http.Client{Timeout: 5 * time.Second}
+// 	resp, err := client.Post(apiURL, "application/json", bytes.NewBuffer(authPayload))
 	
-	if err != nil {
-		// Highlight-start
-		logging.TraceInfo(logging.Red, fmt.Sprintf("TRANSPORT FAILURE: FastAPI server at %s could not be reached: %s", apiURL, err.Error()))
-		// Highlight-end
-		w.Write([]byte("Network bridge down. Could not connect to FastAPI backend."))
-		return
-	}
-	defer resp.Body.Close()
+// 	if err != nil {
+// 		// Highlight-start
+// 		logging.TraceInfo(logging.Red, fmt.Sprintf("TRANSPORT FAILURE: FastAPI server at %s could not be reached: %s", apiURL, err.Error()))
+// 		// Highlight-end
+// 		w.Write([]byte("Network bridge down. Could not connect to FastAPI backend."))
+// 		return
+// 	}
+// 	defer resp.Body.Close()
 
-	// Highlight-start
-	logging.TraceInfo(logging.BrightYellow, fmt.Sprintf("INBOUND: FastAPI responded with status code: %d", resp.StatusCode))
-	// Highlight-end
+// 	// Highlight-start
+// 	logging.TraceInfo(logging.BrightYellow, fmt.Sprintf("INBOUND: FastAPI responded with status code: %d", resp.StatusCode))
+// 	// Highlight-end
 	
-	if resp.StatusCode != http.StatusOK {
-		logging.TraceInfo(logging.Red, fmt.Sprintf("AUTH REJECTED: Credentials turned down by FastAPI backend for user: %s", username))
-	var responseBytes []byte
-		responseBytes = fmt.Appendf(responseBytes, "Authentication failed. Backend returned status: %d", resp.StatusCode)
+// 	if resp.StatusCode != http.StatusOK {
+// 		logging.TraceInfo(logging.Red, fmt.Sprintf("AUTH REJECTED: Credentials turned down by FastAPI backend for user: %s", username))
+// 	var responseBytes []byte
+// 		responseBytes = fmt.Appendf(responseBytes, "Authentication failed. Backend returned status: %d", resp.StatusCode)
 		
-		// Write the byte slice directly to the browser
-		w.Write(responseBytes)
-		return
-	}
+// 		// Write the byte slice directly to the browser
+// 		w.Write(responseBytes)
+// 		return
+// 	}
 
 	
-	var authResponse FastAPIAuthResponse
-	if err := json.NewDecoder(resp.Body).Decode(&authResponse); err != nil {
-		logging.TraceInfo(logging.Red, "PARSING ERROR: Unable to cleanly decode allocated API key from JSON response")
-		return
-	}
+// 	var authResponse FastAPIAuthResponse
+// 	if err := json.NewDecoder(resp.Body).Decode(&authResponse); err != nil {
+// 		logging.TraceInfo(logging.Red, "PARSING ERROR: Unable to cleanly decode allocated API key from JSON response")
+// 		return
+// 	}
 
-	// Highlight-start
-	logging.TraceInfo(logging.Green, fmt.Sprintf("SUCCESS: Token [%s...] securely retrieved and allocated to memory for user: %s", authResponse.ApiKey[:5], username))
-	// Highlight-end
-	var responseBytes []byte
-		responseBytes = fmt.Appendf(responseBytes, "ATransaction verified! Secure API key mapped successfully to local memory state pipeline: %d", resp.StatusCode)
+// 	// Highlight-start
+// 	logging.TraceInfo(logging.Green, fmt.Sprintf("SUCCESS: Token [%s...] securely retrieved and allocated to memory for user: %s", authResponse.ApiKey[:5], username))
+// 	// Highlight-end
+// 	var responseBytes []byte
+// 		responseBytes = fmt.Appendf(responseBytes, "ATransaction verified! Secure API key mapped successfully to local memory state pipeline: %d", resp.StatusCode)
 		
-		// Write the byte slice directly to the browser
-		w.Write(responseBytes)
-	}
-}
+// 		// Write the byte slice directly to the browser
+// 		w.Write(responseBytes)
+// 	}
+// }
