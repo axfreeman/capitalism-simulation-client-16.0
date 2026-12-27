@@ -11,6 +11,23 @@
 </head>
 
 <body>
+
+{{if .Message}}
+  <div class="w3-section w3-serif" style="max-width: 480px; margin: auto; padding-top: 3em;">
+    <div class="w3-card-4 w3-center w3-white">
+      <header class="w3-container w3-blue">
+        <h3>No Simulations Yet</h3>
+      </header>
+      <div class="w3-container w3-padding-24">
+        <p>{{.Message}}</p>
+        <a href="/user/dashboard" class="w3-button w3-white w3-border w3-border-blue w3-round">
+          Go to Dashboard
+        </a>
+      </div>
+    </div>
+  </div>
+{{else}}
+
   <section id="demo" data-accordion-group>
     <!--Loop over the trace record-->
     {{range .Trace }}
@@ -20,7 +37,7 @@
     </article>
   </section>
 
-
+{{end}}
 
   <script>$(document).ready(function () {
       $('#demo [data-accordion]').accordion();

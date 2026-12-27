@@ -57,12 +57,33 @@ func ShowClassStocks(w http.ResponseWriter, r *http.Request) {
 }
 
 // display all Trace records in the current simulation
+// TODO OLD CODE - delete in due course
+	// func ShowTrace(w http.ResponseWriter, r *http.Request) {
+	// 	user := CurrentUser(r)
+	// 	user.CurrentPage = models.CurrentPageType{Url: "trace.html", Id: 0}
+	// 	logging.TraceInfof(logging.BrightYellow, "Fetching trace for user %s", user.UserName)
+	// 	t := models.Traces(user)
+	// 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.TemplateData{Trace: t})
+	// }
+
+// display all Trace records in the current simulation
 func ShowTrace(w http.ResponseWriter, r *http.Request) {
 	user := CurrentUser(r)
+	if user == nil {
+		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+		return
+	}
+
 	user.CurrentPage = models.CurrentPageType{Url: "trace.html", Id: 0}
 	logging.TraceInfof(logging.BrightYellow, "Fetching trace for user %s", user.UserName)
+
 	t := models.Traces(user)
-	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.TemplateData{Trace: t})
+	data := views.TemplateData{Trace: t}
+	if t == nil || len(*t) == 0 {
+		data.Message = "I don't think you have any simulations yet — visit the dashboard and create one. If you do have simulations, then there are no trace records to display. In that case, please tell the developer"
+	}
+
+	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, data)
 }
 
 // Display one specific commodity

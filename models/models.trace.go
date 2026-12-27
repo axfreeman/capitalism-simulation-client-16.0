@@ -20,26 +20,63 @@ type Trace struct {
 
 // Wrapper for the TraceList. No need to distinguish between viewed and compared
 // fields for the trace table, so we have a separate template loader method.
+// always returns a slice of template.HTML, even if the slice is empty
+// but if anything is wrong, returns a slice of length 0
 func Traces(u *User) *[]template.HTML {
-	table := u.GetCurrentSimulation().Trace
-	t := table.Table.(*[]Trace)
-	l := len(*t)
-	htmlTable := make([]template.HTML, l)
+	empty := make([]template.HTML, 0)
+	if u == nil {
+		return &empty
+	}
 
+	sim := u.GetCurrentSimulation()
+	if sim == nil || sim.Trace == nil {
+		return &empty
+	}
+
+	t, ok := sim.Trace.Table.(*[]Trace)
+	if !ok || t == nil {
+		return &empty
+	}
+
+	l := len(*t)
+	if l == 0 {
+		return &empty
+	}
+
+	htmlTable := make([]template.HTML, l)
 	for i := range *t {
-		var nextLevel int
 		item := (*t)[i]
+		nextLevel := item.Level
 		if i < l-1 {
-			nextItem := (*t)[i+1]
-			nextLevel = nextItem.Level
-		} else {
-			nextLevel = item.Level
+			nextLevel = (*t)[i+1].Level
 		}
 		htmlTable[i] = item.ShowTrace(nextLevel)
 	}
 
 	return &htmlTable
 }
+
+// TODO old code - delete in due course
+// func Traces(u *User) *[]template.HTML {
+// 	table := u.GetCurrentSimulation().Trace
+// 	t := table.Table.(*[]Trace)
+// 	l := len(*t)
+// 	htmlTable := make([]template.HTML, l)
+
+// 	for i := range *t {
+// 		var nextLevel int
+// 		item := (*t)[i]
+// 		if i < l-1 {
+// 			nextItem := (*t)[i+1]
+// 			nextLevel = nextItem.Level
+// 		} else {
+// 			nextLevel = item.Level
+// 		}
+// 		htmlTable[i] = item.ShowTrace(nextLevel)
+// 	}
+
+// 	return &htmlTable
+// }
 
 // Create a safe HTML representation for one line of the trace page
 // Facilitate nested accordion using the 'beefup' implementation
