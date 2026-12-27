@@ -33,6 +33,17 @@ type messageData struct {
 	Username string
 }
 
+// Helper function to redirect user if the session has expired
+func FlashSessionExpired(w http.ResponseWriter, r *http.Request, fromMsg string) {
+	logging.TraceError(fmt.Sprintf("Missing/expired session or logged-out state encountered in %s",fromMsg))	
+	session, err := Store.Get(r, "session")
+	if err != nil {
+		return
+	}
+	session.AddFlash("Your session expired. Please log in again.")
+	_ = session.Save(r, w)
+}
+
 // generic failure handler using gorilla flash messages
 func failLogin(w http.ResponseWriter, r *http.Request, logMsg, flashMsg string) {
 	logging.TraceError(logMsg)
