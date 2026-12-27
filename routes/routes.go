@@ -41,8 +41,8 @@ func AuthRoutes() {
 	Router.HandleFunc("/action/{action}", auth.RequireUser(controllers.ActionHandler),)
 
 	// Display controls
-	Router.HandleFunc("/user/forward", controllers.Forward)
-	Router.HandleFunc("/user/back", controllers.Back)
+	Router.HandleFunc("/user/forward", auth.RequireUser(controllers.Forward),)
+	Router.HandleFunc("/user/back", auth.RequireUser(controllers.Back),)
 	Router.HandleFunc("/user/create/{id}",auth.RequireUser(controllers.CreateSimulation),)
 	Router.HandleFunc("/user/display-size", controllers.DisplaySize)
 	Router.HandleFunc("/user/display-value", controllers.DisplayValue)
@@ -63,10 +63,6 @@ func AuthRoutes() {
 	Router.HandleFunc("/trace",  auth.RequireUser(controllers.ShowTrace),)
 	Router.HandleFunc("/index",  auth.RequireUser(controllers.ShowIndexPage),)
 	Router.HandleFunc("/",  auth.RequireUser(controllers.ShowIndexPage),)
-	Router.HandleFunc(`/download`, auth.Auth(controllers.Download),)
-	// TODO purely temporary fix to send reset instruction to API
-	// for developmental use when we have no internet
-	Router.HandleFunc(`/reset`, auth.Auth(controllers.Reset))
 
 	// Not found page
 	Router.NotFoundHandler = http.HandlerFunc(controllers.NotFound)

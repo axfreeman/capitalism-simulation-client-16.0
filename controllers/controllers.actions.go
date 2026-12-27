@@ -37,16 +37,16 @@ type messageData struct {
 //
 //	user.CurrentPageDetail.Url will be used to display errors if set
 //	otherwise, a standard error page will be displayed
-func ActionHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
+func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 	var err error
 	var action string
 	var ok bool
 
-	logging.TraceInfof(logging.Green, "Processing action for user %s", user.UserName)
+	logging.TraceInfof(logging.Green, "Processing action for user %s", u.UserName)
 
 	// Find the requested action
 	if action, ok = mux.Vars(r)["action"]; !ok {
-		ReportError(user, w, "Poorly specified action in the URL")
+		ReportError(u, w, "Poorly specified action in the URL")
 		return
 	}
 	logging.TraceInfof(logging.Green, "User requested action %s", action)
@@ -55,7 +55,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 		// Just display the form
 		// Don't do anything else
 		// The action is processed by setpriceshandle when user submits
-		SetPricesFormDisplay(w, r)
+		SetPricesFormDisplay(w, r,u)
 		return
 	} else if action == `setpriceshandle` {
 		// Special case, because user can change prices at any point in the simulation
@@ -66,52 +66,52 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 		// TODO this isn't easy so at this point in development
 		// we just have a scaffold sufficient to test the effects
 		// of a price change
-		SetPricesPostHandler(w, r)
+		SetPricesPostHandler(w, r, u)
 	} else {
 		// Tell the API server to perform the action
-		if _, err = api.UserGetRequest(user.ApiKey, `/action/`+action); err != nil {
-			ReportError(user, w, "The server could not complete the action")
+		if _, err = api.UserGetRequest(u.ApiKey, `/action/`+action); err != nil {
+			ReportError(u, w, "The server could not complete the action")
 			return
 		}
 	}
 	// The action worked. Now retrieve the results from the API and store them locally.
 	// Create a new Stage and Append it to Datasets. Set the TimeStamps,
 	// moving the comparator to immediately preceding stage
-	simulation := user.GetCurrentSimulation()
+	simulation := u.GetCurrentSimulation()
 	manager := &simulation.Manager
 	manager.ComparatorTimeStamp = manager.ViewedTimeStamp
 	manager.ViewedTimeStamp += 1
 	manager.TimeStamp += 1
 
 	// Fetch the data from the server and append it to Stages.
-	if err = api.FetchStage(user); err != nil {
-		ReportError(user, w, "The server completed the action but did not send back any data.")
+	if err = api.FetchStage(u); err != nil {
+		ReportError(u, w, "The server completed the action but did not send back any data.")
 		return
 	}
 	logging.TraceInfof(logging.Green, "Fetched a new set of tables")
 
 	// Fetch the trace table
 	// TODO this could get very big. Can we do an incremental fetch?
-	if err = api.Fetch(user.ApiKey, simulation.Trace); err != nil {
-		logging.TraceErrorf("Could not retrieve trace data for simulation with id %d using apikey %s", user.CurrentSimulationID, user.ApiKey)
-		ReportError(user, w, "oops")
+	if err = api.Fetch(u.ApiKey, simulation.Trace); err != nil {
+		logging.TraceErrorf("Could not retrieve trace data for simulation with id %d using apikey %s", u.CurrentSimulationID, u.ApiKey)
+		ReportError(u, w, "oops")
 		return
 	}
 	logging.TraceInfof(logging.Green, "Refreshed the trace table")
 
 	// Convert the data to add pointers in place of Id field
-	api.ConvertStage(user.GetCurrentStage(), manager)
+	api.ConvertStage(u.GetCurrentStage(), manager)
 
 	// Set the state so that the simulation can proceed to the next action.
-	user.SetCurrentState(nextStates[action])
+	u.SetCurrentState(nextStates[action])
 
 	// Choose which page to display, depending on what the user was looking at
-	logging.TraceInfof(logging.Green, "The last page this user visited was %v ", user.CurrentPage.Url)
+	logging.TraceInfof(logging.Green, "The last page this user visited was %v ", u.CurrentPage.Url)
 
-	if useLastVisited(user.CurrentPage.Url) && action != `setprices` {
-		views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, ""))
+	if useLastVisited(u.CurrentPage.Url) && action != `setprices` {
+		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
 	} else {
-		views.Tpl.ExecuteTemplate(w, "user-dashboard.html", views.CreateTemplateData(user, ""))
+		views.Tpl.ExecuteTemplate(w, "user-dashboard.html", views.CreateTemplateData(u, ""))
 	}
 }
 
@@ -119,10 +119,10 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 // Comparator stays one step behind Viewed
 // Later we can develop more sophisticated logic
 // If Comparator is at the start, do nothing
-func Back(w http.ResponseWriter, r *http.Request) {
+func Back(w http.ResponseWriter, r *http.Request, u *models.User) {
 	logging.TraceInfo(logging.Green, "Back was requested")
-	u := auth.CurrentUser(r)
-	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
+	sim := u.GetCurrentSimulation()	
+	m := &sim.Manager
 
 	// View one earlier stage and compare it with the preceding
 	if m.ComparatorTimeStamp > 0 {
@@ -143,10 +143,10 @@ func Back(w http.ResponseWriter, r *http.Request) {
 // Comparator stays at least one step behind Viewed
 // Later we can develop more sophisticated logic
 // If Viewed is at the current stage, do nothing
-func Forward(w http.ResponseWriter, r *http.Request) {
+func Forward(w http.ResponseWriter, r *http.Request,u *models.User) {
 	logging.TraceInfo(logging.Green, "Forward was requested")
-	u := auth.CurrentUser(r)
-	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
+	sim := u.GetCurrentSimulation()	
+	m := &sim.Manager
 
 	if m.ViewedTimeStamp < m.TimeStamp {
 		m.ViewedTimeStamp++
@@ -163,7 +163,7 @@ func Forward(w http.ResponseWriter, r *http.Request) {
 
 // Set the DisplayDimension of this simulation
 //
-//	Does not check for validity. Just don't be bloody stupid.
+//	Does not check for validity.
 //
 //	DisplayDimension: the dimension to set - either `Size`, `Value`, or `Price`.
 func SetDisplayDimension(w http.ResponseWriter, r *http.Request, displayDimension string) {
@@ -181,23 +181,6 @@ func SetDisplayDimension(w http.ResponseWriter, r *http.Request, displayDimensio
 	}
 }
 
-// TODO temporary fix to reset the API database when we are offline
-func Reset(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("Entered Reset")
-	var err error
-
-	// user := *models.LoggedInUsers["Admin"]
-
-	user := auth.CurrentUser(r)
-
-	status, err := api.AdminGetRequest(config.Config.ApiSource+"/action/reset/", &user)
-	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The server responded with status %d and error %v", status, err))
-	if status != http.StatusOK {
-		logging.TraceError("The server doesn't know this user, sorry")
-		views.Tpl.ExecuteTemplate(w, "login.html", "Check username and password")
-		return
-	}
-}
 
 // Set the DisplayDimension of this simulation so that use values are displayed
 func DisplaySize(w http.ResponseWriter, r *http.Request) {
@@ -216,65 +199,27 @@ func DisplayPrice(w http.ResponseWriter, r *http.Request) {
 
 // TODO not working yet
 func SwitchSimulation(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
-	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Switching Simulations is not ready yet"))
+	// views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Switching Simulations is not ready yet"))
 }
 
 // TODO not working yet
 func DeleteSimulation(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
-	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Deleting a Simulation is not ready yet"))
+	// views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Deleting a Simulation is not ready yet"))
 
 }
 
 // TODO not working yet
 func RestartSimulation(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
-	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Restarting a Simulation is not ready yet"))
-}
-
-// Quick and Dirty download method
-// TODO rewrite
-func Download(w http.ResponseWriter, r *http.Request) {
-	// user := auth.CurrentUser(r)
-	// newStage := api.FetchStage(user)
-	// type listItem struct {
-	// 	filename string
-	// 	object   any
-	// }
-	// var f *os.File
-	// var err error
-	// outputList := make([]listItem, 5)
-	// outputList[0] = listItem{`commodities.json`, (*newStage)[`commodities`]}
-	// outputList[1] = listItem{`industries.json`, (*newStage)[`industries`]}
-	// outputList[2] = listItem{`classes.json`, (*newStage)[`classes`]}
-	// outputList[3] = listItem{`industry-stocks.json`, (*newStage)[`industry_stocks`]}
-	// outputList[4] = listItem{`class-stocks.json`, (*newStage)[`class_stocks`]}
-	// for i := range outputList {
-	// 	out, _ := json.MarshalIndent(outputList[i].object, "", "")
-	// 	f, err = os.Create(`./dump/` + outputList[i].filename)
-	// 	if err != nil {
-	// 		logging.TraceErrorf("Error %v creating download file %v", err, outputList[i].filename)
-	// 		return
-	// 	}
-	// 	defer f.Close()
-	// 	_, err = f.Write(out)
-	// 	if err != nil {
-	// 		logging.TraceErrorf("Error %v downloading to file %s", err, outputList[i].filename)
-	// 		return
-	// 	}
-	// }
+	// views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Restarting a Simulation is not ready yet"))
 }
 
 // Process post request to change prices, submitted from form
-// TODO underdevelopment
-func SetPricesPostHandler(w http.ResponseWriter, r *http.Request) {
+// TODO under development
+func SetPricesPostHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var req *http.Request
 	var res *http.Response
 	var price float64
-
-	user := auth.CurrentUser(r)
 
 	// TODO validate the form
 	if r.ParseForm() != nil {
@@ -359,8 +304,7 @@ func SetPricesPostHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display the setprices form
-func SetPricesFormDisplay(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func SetPricesFormDisplay(w http.ResponseWriter, r *http.Request, user *models.User) {
 	logging.TraceInfof(logging.BrightGreen, "User %s entered SetPricesAuthHandler", user.UserName)
 	views.Tpl.ExecuteTemplate(w, "set-prices.html", views.CreateTemplateData(user, ""))
 }

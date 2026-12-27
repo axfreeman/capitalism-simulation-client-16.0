@@ -109,8 +109,17 @@ func CurrentUser(r *http.Request) *models.User {
 }
 
 
+// AuthedHandler is an HTTP handler that requires an authenticated user.
+// Handlers using this signature may assume user is non-nil.
 type AuthedHandler func(w http.ResponseWriter, r *http.Request, user *models.User)
 
+// RequireUser adapts an AuthedHandler into an http.HandlerFunc by resolving
+// the current session user once per request. If the session is missing,
+// expired, unreadable, or no longer present in models.LoggedInUsers, it logs
+// the request path, flashes a session-expired message via Gorilla sessions,
+// redirects (303 See Other) to /auth/login, and stops before h runs.
+//
+// Do not wrap /auth/login or public routes with RequireUser.
 func RequireUser(h AuthedHandler) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		user := CurrentUser(r)
@@ -123,6 +132,29 @@ func RequireUser(h AuthedHandler) http.HandlerFunc {
 	}
 }
 
+// SimHandler is an authenticated HTTP handler that also requires an active
+// simulation. Both user and sim are guaranteed non-nil when h is invoked.
+type SimHandler func(w http.ResponseWriter, r *http.Request, user *models.User, sim *models.Simulation)
+
+// RequireSimulation adapts a SimHandler into an AuthedHandler by checking
+// user.GetCurrentSimulation() once per request. If no simulation is active, it
+// logs the miss and redirects away from simulation-only views instead of
+// letting handlers dereference a nil simulation.
+//
+// Compose inside RequireUser so authentication is checked first:
+//
+//	auth.RequireUser(auth.RequireSimulation(controllers.Back))
+func RequireSimulation(h SimHandler) AuthedHandler {
+	return func(w http.ResponseWriter, r *http.Request, user *models.User) {
+		sim := user.GetCurrentSimulation()
+		if sim == nil {
+			logging.TraceErrorf("RequireSimulation: nil current simulation for user %s on %s", user.UserName, r.URL.Path)
+			http.Redirect(w, r, "/user/dashboard", http.StatusSeeOther)
+			return
+		}
+		h(w, r, user, sim)
+	}
+}
 
 //generic post-flash page handler
 func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
