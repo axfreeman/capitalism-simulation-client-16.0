@@ -64,6 +64,66 @@ func failLogin(w http.ResponseWriter, r *http.Request, logMsg, flashMsg string) 
 	http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 }
 
+// Fetch the current user from the cookie Store
+// TODO OLD CODE - REPLACE IN DUE COURSE
+// func CurrentUser(r *http.Request) *models.User {
+// 	session, _ := auth.Store.Get(r, "session")
+// 	content := session.Values["userID"]
+// 	return models.LoggedInUsers[content.(string)]
+// }
+
+func CurrentUser(r *http.Request) *models.User {
+	if r == nil || Store == nil {
+		return nil
+	}
+
+	session, err := Store.Get(r, "session")
+	if session == nil {
+		if err != nil {
+			logging.TraceError(fmt.Sprintf("CurrentUser: Store.Get returned nil session: %v", err))
+		}
+		return nil
+	}
+	if err != nil {
+		// Often happens on expired, tampered, or key-rotated cookies; treat as logged out.
+		logging.TraceError(fmt.Sprintf("CurrentUser: Store.Get error: %v", err))
+		return nil
+	}
+
+	rawID, ok := session.Values["userID"]
+	if !ok || rawID == nil {
+		return nil
+	}
+
+	userID, ok := rawID.(string)
+	if !ok || userID == "" {
+		logging.TraceError(fmt.Sprintf("CurrentUser: unexpected userID type %T", rawID))
+		return nil
+	}
+
+	user, exists := models.LoggedInUsers[userID]
+	if !exists {
+		return nil
+	}
+	return user
+}
+
+
+type AuthedHandler func(w http.ResponseWriter, r *http.Request, user *models.User)
+
+func RequireUser(h AuthedHandler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		user := CurrentUser(r)
+		if user == nil {
+			FlashSessionExpired(w, r, r.URL.Path)
+			http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+			return
+		}
+		h(w, r, user)
+	}
+}
+
+
 //generic post-flash page handler
 func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
 	var flashMsg string

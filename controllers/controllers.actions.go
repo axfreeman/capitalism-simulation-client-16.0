@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"simulation-client/api"
+	"simulation-client/auth"
 	"simulation-client/config"
 	"simulation-client/logging"
 	"simulation-client/views"
@@ -40,7 +41,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request) {
 	var action string
 	var ok bool
 
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	logging.TraceInfof(logging.Green, "Processing action for user %s", user.UserName)
 
 	// Find the requested action
@@ -120,8 +121,8 @@ func ActionHandler(w http.ResponseWriter, r *http.Request) {
 // If Comparator is at the start, do nothing
 func Back(w http.ResponseWriter, r *http.Request) {
 	logging.TraceInfo(logging.Green, "Back was requested")
-	u := CurrentUser(r)
-	m := &CurrentUser(r).GetCurrentSimulation().Manager
+	u := auth.CurrentUser(r)
+	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
 
 	// View one earlier stage and compare it with the preceding
 	if m.ComparatorTimeStamp > 0 {
@@ -144,8 +145,8 @@ func Back(w http.ResponseWriter, r *http.Request) {
 // If Viewed is at the current stage, do nothing
 func Forward(w http.ResponseWriter, r *http.Request) {
 	logging.TraceInfo(logging.Green, "Forward was requested")
-	u := CurrentUser(r)
-	m := &CurrentUser(r).GetCurrentSimulation().Manager
+	u := auth.CurrentUser(r)
+	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
 
 	if m.ViewedTimeStamp < m.TimeStamp {
 		m.ViewedTimeStamp++
@@ -167,8 +168,8 @@ func Forward(w http.ResponseWriter, r *http.Request) {
 //	DisplayDimension: the dimension to set - either `Size`, `Value`, or `Price`.
 func SetDisplayDimension(w http.ResponseWriter, r *http.Request, displayDimension string) {
 	logging.TraceInfof(logging.Green, "Set Display Dimension to %s was requested", displayDimension)
-	u := CurrentUser(r)
-	m := &CurrentUser(r).GetCurrentSimulation().Manager
+	u := auth.CurrentUser(r)
+	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
 
 	logging.TraceInfof(logging.Green, "Display dimension will be changed from %s to %s", m.DisplayDimension, displayDimension)
 	m.DisplayDimension = displayDimension
@@ -187,7 +188,7 @@ func Reset(w http.ResponseWriter, r *http.Request) {
 
 	// user := *models.LoggedInUsers["Admin"]
 
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 
 	status, err := api.AdminGetRequest(config.Config.ApiSource+"/action/reset/", &user)
 	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The server responded with status %d and error %v", status, err))
@@ -215,27 +216,27 @@ func DisplayPrice(w http.ResponseWriter, r *http.Request) {
 
 // TODO not working yet
 func SwitchSimulation(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Switching Simulations is not ready yet"))
 }
 
 // TODO not working yet
 func DeleteSimulation(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Deleting a Simulation is not ready yet"))
 
 }
 
 // TODO not working yet
 func RestartSimulation(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "Sorry, Restarting a Simulation is not ready yet"))
 }
 
 // Quick and Dirty download method
 // TODO rewrite
 func Download(w http.ResponseWriter, r *http.Request) {
-	// user := CurrentUser(r)
+	// user := auth.CurrentUser(r)
 	// newStage := api.FetchStage(user)
 	// type listItem struct {
 	// 	filename string
@@ -273,7 +274,7 @@ func SetPricesPostHandler(w http.ResponseWriter, r *http.Request) {
 	var res *http.Response
 	var price float64
 
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 
 	// TODO validate the form
 	if r.ParseForm() != nil {
@@ -359,7 +360,7 @@ func SetPricesPostHandler(w http.ResponseWriter, r *http.Request) {
 
 // Display the setprices form
 func SetPricesFormDisplay(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	logging.TraceInfof(logging.BrightGreen, "User %s entered SetPricesAuthHandler", user.UserName)
 	views.Tpl.ExecuteTemplate(w, "set-prices.html", views.CreateTemplateData(user, ""))
 }

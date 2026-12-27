@@ -45,7 +45,8 @@ func AuthRoutes() {
 	// Display controls
 	Router.HandleFunc("/user/forward", controllers.Forward)
 	Router.HandleFunc("/user/back", controllers.Back)
-	Router.HandleFunc("/user/create/{id}", controllers.CreateSimulation)
+	Router.HandleFunc("/user/create/{id}",auth.RequireUser(controllers.CreateSimulation),).Methods("POST", "GET")
+	// TODO WAS Router.HandleFunc("/user/create/{id}", controllers.CreateSimulation) remove when tested
 	Router.HandleFunc("/user/display-size", controllers.DisplaySize)
 	Router.HandleFunc("/user/display-value", controllers.DisplayValue)
 	Router.HandleFunc("/user/display-price", controllers.DisplayPrice)

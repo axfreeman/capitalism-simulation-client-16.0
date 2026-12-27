@@ -16,17 +16,10 @@ import (
 	"github.com/gorilla/mux"
 )
 
-// Fetch the current user from the cookie Store
-func CurrentUser(r *http.Request) *models.User {
-	session, _ := auth.Store.Get(r, "session")
-	content := session.Values["userID"]
-	return models.LoggedInUsers[content.(string)]
-}
-
 // Display the data that are available for the user who made this call
 // Fetch the data from the client local store, not from the server
 func AllData(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 
 	logging.TraceInfof(logging.Green, "Get Data for user %s", user.UserName)
 
@@ -44,7 +37,7 @@ func AllData(w http.ResponseWriter, r *http.Request) {
 // Display the tables that are available for the user who made this call
 // Fetch the data from the client local store, not from the server
 func DisplayData(w http.ResponseWriter, r *http.Request) {
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	logging.TraceInfof(logging.Green, "Get display data for user %s", user.UserName)
 	output := views.CreateTemplateData(user, "Your display data")
 	templateData, _ := json.MarshalIndent(output, " ", " ")
@@ -56,7 +49,7 @@ func DisplayData(w http.ResponseWriter, r *http.Request) {
 // TODO this is a crude implementation. Rewrite to display in a template
 func AllDisplayData(w http.ResponseWriter, r *http.Request) {
 	fmt.Println("Enter ShowDisplayData")
-	user := CurrentUser(r)
+	user := auth.CurrentUser(r)
 	// views.Tpl.ExecuteTemplate(w, "displayData.html", views.CreateTemplateData(user,""))
 
 	templateData := views.CreateTemplateData(user, "")

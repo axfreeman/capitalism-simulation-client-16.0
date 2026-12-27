@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"simulation-client/api"
-	"simulation-client/auth"
 	"simulation-client/logging"
 	"simulation-client/models"
 	"simulation-client/views"
@@ -26,21 +25,16 @@ type CloneResult struct {
 // Create a Manager for this simulation
 // Initialise the Manager's viewed and comparator timeStamps to 0
 // Create the first stage of the simulation.
+// Test for session expired by including a call to RequireUser in the router call to this function
 
-
-func CreateSimulation(w http.ResponseWriter, r *http.Request) {
+func CreateSimulation(w http.ResponseWriter, r *http.Request, user *models.User) {
+	// No CurrentUser(r) or FlashSessionExpired here; RequireUser already verified user != nil.
+	logging.TraceInfof(logging.Green, "Clone Simulation was called by user %s", user.UserName)
 	var s string
 	var ok bool
 	var err error
 	var body []byte
 	var manager *models.Manager
-
-	user := CurrentUser(r)
-	if user == nil {
-		auth.FlashSessionExpired(w, r, "CreateSimulation")
-		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
-		return
-	}
 
 	logging.TraceInfof(logging.Green, "Clone Simulation was called by user %s", user.UserName)
 
