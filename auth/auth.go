@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"simulation-client/api"
 	"simulation-client/config"
 	"simulation-client/db"
 	"simulation-client/logging"
 	"simulation-client/models"
 	"simulation-client/views"
+	"strings"
 	"time"
 
 	"github.com/gorilla/sessions"
@@ -29,6 +31,41 @@ type ServerUserDetails struct {
 type messageData struct {
 	Message  string
 	Username string
+}
+
+// generic failure handler using gorilla flash messages
+func failLogin(w http.ResponseWriter, r *http.Request, logMsg, flashMsg string) {
+	logging.TraceError(logMsg)
+
+	session, err := Store.Get(r, "session")
+	if err != nil {
+		// Fallback if cookie decode failed: still redirect cleanly instead of hanging/blanking
+		logging.TraceError(fmt.Sprintf("Session read error during login flash: %v", err))
+		http.Redirect(w, r, "/login", http.StatusSeeOther)
+		return
+	}
+
+	session.AddFlash(flashMsg)
+	if err := session.Save(r, w); err != nil {
+		logging.TraceError(fmt.Sprintf("Session save error during login flash: %v", err))
+	}
+
+	http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
+}
+
+//generic post-flash page handler
+func LoginPageHandler(w http.ResponseWriter, r *http.Request) {
+	var flashMsg string
+
+	session, err := Store.Get(r, "session")
+	if err == nil {
+		if flashes := session.Flashes(); len(flashes) > 0 {
+			flashMsg, _ = flashes[0].(string)
+			_ = session.Save(r, w)
+		}
+	}
+
+	views.Tpl.ExecuteTemplate(w, "login.html", flashMsg)
 }
 
 // Services a post request to create a new registered user from user data in a form,
@@ -144,29 +181,29 @@ func LoginFormDisplay(w http.ResponseWriter, r *http.Request) {
 
 // loginAuthHandler authenticates user login
 func LoginAuthHandler(w http.ResponseWriter, r *http.Request) {
-	var registeredUser *models.RegisteredUser
-	var err error
-
 	logging.TraceInfo(logging.BrightGreen, "Enter LoginAuthHandler")
 
-	// Extract the username and password from the form submission naively. 
-	// TODO in production environment, use HTTPS and secure form handling.
-	r.ParseForm()
-	username := r.FormValue("username")
+	if err := r.ParseForm(); err != nil {
+		failLogin(w, r, fmt.Sprintf("Failed to parse login form: %v", err), "Invalid login request.")
+		return
+	}
+	username := strings.TrimSpace(r.FormValue("username"))
 	password := r.FormValue("password")
 	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("Request to log in from User %s", username))
 
-	// Package the credentials into a JSON payload to send to the FastAPI backend for authentication.
 	loginPayload := map[string]string{
 		"username": username,
 		"password": password,
 	}
-	body, _ := json.Marshal(loginPayload)
-
-	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The request that is going to the API is %s", body))
-	req, err := http.NewRequest("POST", config.Config.ApiSource+"/auth/login", bytes.NewBuffer(body))
+	body, err := json.Marshal(loginPayload)
 	if err != nil {
-		logging.TraceError("Error constructing backend login request")
+		failLogin(w, r, fmt.Sprintf("Failed to marshal login payload: %v", err), "Authentication error. Please try again.")
+		return
+	}
+
+	req, err := http.NewRequestWithContext(r.Context(), http.MethodPost, config.Config.ApiSource+"/auth/login", bytes.NewReader(body))
+	if err != nil {
+		failLogin(w, r, fmt.Sprintf("Error constructing backend login request: %v", err), "Authentication error. Please try again.")
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -174,77 +211,74 @@ func LoginAuthHandler(w http.ResponseWriter, r *http.Request) {
 	client := &http.Client{Timeout: 5 * time.Second}
 	res, err := client.Do(req)
 	if err != nil {
-		logging.TraceError(fmt.Sprintf("Could not connect to FastAPI server: %v", err))
-		views.Tpl.ExecuteTemplate(w, "login.html", "Authentication server unreachable")
+		failLogin(w, r, fmt.Sprintf("Could not connect to FastAPI server: %v", err), "Authentication server unreachable.")
 		return
 	}
 	defer res.Body.Close()
 
-	// Handle the response from the FastAPI backend. If the status code indicates unauthorized access, inform the user of incorrect credentials. 
-	// If the status code is not OK, log an error and inform the user of a server error during authentication.
 	if res.StatusCode == http.StatusUnauthorized {
-		logging.TraceError("Incorrect password or username rejected by FastAPI")
-		views.Tpl.ExecuteTemplate(w, "login.html", "Check the username and the password")
+		fmt.Fprintln(os.Stderr, "DBG: before failLogin")
+		failLogin(w, r, "Incorrect password or username rejected by FastAPI", "Invalid username or password.")
 		return
 	}
-
 	if res.StatusCode != http.StatusOK {
-		logging.TraceError(fmt.Sprintf("Backend returned an unexpected status code: %d", res.StatusCode))
-		views.Tpl.ExecuteTemplate(w, "login.html", "Server error during authentication")
+		failLogin(w, r, fmt.Sprintf("Backend returned unexpected status code: %d", res.StatusCode), "Server error during authentication.")
 		return
 	}
 
-	// Parse the response body to extract the API key and username returned by the FastAPI backend. 
-	// This information is used to hydrate the local database profile skeleton.
-	respBody, _ := io.ReadAll(res.Body)
+	respBody, err := io.ReadAll(res.Body)
+	if err != nil {
+		failLogin(w, r, fmt.Sprintf("Failed reading login response body: %v", err), "Server error during authentication.")
+		return
+	}
+
 	var loginResponse struct {
 		ApiKey   string `json:"api_key"`
 		Username string `json:"username"`
 	}
-	json.Unmarshal(respBody, &loginResponse)
-
-	// Attemp to find the registered user in the local database. 
-	// If they do not exist locally, create a new record with the API key provided by the FastAPI backend.
-	registeredUser, err = db.DataBase.FindRegisteredUser(username)
-	if err != nil {
-		// Fallback: If they exist in Python but are missing locally, provision them here
-		registeredUser = models.NewRegisteredUser(username, "", loginResponse.ApiKey)
-		db.DataBase.CreateRegisteredUser(registeredUser)
-	}
-
-	// Send the Registered User's name to the server and retrieve a fullblown user.
-	user := models.NewUser(username)
-	status, err := api.AdminGetRequest(config.Config.ApiSource+"/admin/user/"+username, &user)
-	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The server responded with status %d and error %v", status, err))
-	if status != http.StatusOK {
-		logging.TraceError("The server doesn't know this user, sorry")
-		views.Tpl.ExecuteTemplate(w, "login.html", "Check username and password")
+	if err := json.Unmarshal(respBody, &loginResponse); err != nil {
+		failLogin(w, r, fmt.Sprintf("Failed decoding login response JSON: %v", err), "Server error during authentication.")
 		return
 	}
 
-	// Override local registeredUser store with the apikey supplied by the server.
-	// They should be the same anyhow but this is an added precaution.
+	registeredUser, err := db.DataBase.FindRegisteredUser(username)
+	if err != nil {
+		registeredUser = models.NewRegisteredUser(username, "", loginResponse.ApiKey)
+		if createErr := db.DataBase.CreateRegisteredUser(registeredUser); createErr != nil {
+			failLogin(w, r, fmt.Sprintf("Failed creating local user %s: %v", username, createErr), "Local profile error during login.")
+			return
+		}
+	}
+
+	user := models.NewUser(username)
+	status, err := api.AdminGetRequest(config.Config.ApiSource+"/admin/user/"+username, &user)
+	logging.TraceInfo(logging.BrightGreen, fmt.Sprintf("The server responded with status %d and error %v", status, err))
+	if err != nil || status != http.StatusOK {
+		failLogin(w, r, fmt.Sprintf("Admin user lookup failed (status=%d, err=%v)", status, err), "Invalid username or password.")
+		return
+	}
+
 	registeredUser.ApiKey = user.ApiKey
 
-	// save the name in the authentication store
-	session, _ := Store.Get(r, "session") // session struct has field make(map[interface{}]interface{})
+	session, err := Store.Get(r, "session")
+	if err != nil {
+		failLogin(w, r, fmt.Sprintf("Failed loading session for %s: %v", username, err), "Session error during login.")
+		return
+	}
 	session.Values["userID"] = username
-	session.Save(r, w) // save before writing to response/return from handler
-	logging.TraceInfof(logging.BrightGreen, "User %s has successfully logged in with apikey %s", registeredUser.UserName, registeredUser.ApiKey)
+	if err := session.Save(r, w); err != nil {
+		failLogin(w, r, fmt.Sprintf("Failed saving session for %s: %v", username, err), "Session error during login.")
+		return
+	}
 
-	// Add the fullblown user to the client list of logged-in users
+	logging.TraceInfof(logging.BrightGreen, "User %s has successfully logged in with apikey %s", registeredUser.UserName, registeredUser.ApiKey)
 	models.LoggedInUsers[username] = user
 
-	//Grab all the templates from the server
-	//See note in DOCS folder
 	api.FetchRemoteTemplates()
-
-	//Grab this user's data from the server TODO degrade gracefully if this doesn't work
 	logging.TraceInfof(logging.BrightGreen, "the user's current simulation is %d", user.CurrentSimulationID)
 
-	// display the welcome screen
-	user.CurrentPage = models.CurrentPageType{Url: "welcome.html", Id: 0}
-	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, messageData{Message: "", Username: user.UserName})
+	// Prefer redirecting after successful POST too, or keep your welcome render if intentional
+	http.Redirect(w, r, "/welcome", http.StatusSeeOther)
 }
 
 func LogoutHandler(w http.ResponseWriter, r *http.Request) {
@@ -255,8 +289,10 @@ func LogoutHandler(w http.ResponseWriter, r *http.Request) {
 	views.Tpl.ExecuteTemplate(w, "login.html", "Logged Out")
 }
 
-// Auth adds authentication code to handler before returning handler
-// func (f HandlerFunc) ServeHTTP(w ResponseWriter, r *Request)
+// Auth adds authentication code to any handler before the handler is executed. 
+// It checks if the user is logged in and has a valid session. If not, it redirects to the login page. 
+// If the user is authenticated, it calls the original handler function.
+// TODO WAS func (f HandlerFunc) ServeHTTP(w ResponseWriter, r *Request) remove this in due course
 func Auth(HandlerFunc http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		session, _ := Store.Get(r, "session")
@@ -280,94 +316,3 @@ func Auth(HandlerFunc http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// type FastAPIAuthRequest struct {
-// 	Username string `json:"username"`
-// 	Password string `json:"password"`
-// }
-
-// type FastAPIAuthResponse struct {
-// 	ApiKey string `json:"api_key"`
-// }
-
-// func ProcessLoginSubmit(w http.ResponseWriter, r *http.Request) {
-// 	// if the user just navigates to the page (GET) -> Display the HTML Form
-// 	if r.Method == http.MethodGet {
-// 		// Pass an empty user model to let the template compile cleanly
-// 		views.Tpl.ExecuteTemplate(w, "login.html", views.CreateTemplateData(nil, ""))
-// 		return
-// 	}
-
-// 	// If the user submits the form (POST) -> Authenticate with FastAPI
-// 	if r.Method == http.MethodPost {
-// 		username := r.FormValue("username")
-// 		password := r.FormValue("password")
-
-// 		if username == "" || password == "" {
-// 			logging.TraceInfo(logging.Red, "SUBMISSION REJECTED: Blank credentials submitted.")
-// 			// Return them to the form with an alert
-// 			return
-// 		}
-// 		logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Verifying credentials for user: %s", username))
-		
-// 	// Accept query strings for easy manual browser URL execution testing
-// 	username = r.FormValue("username")
-// 	password = r.FormValue("password")
-	
-// 	if username == "" { username = "testuser" }
-// 	if password == "" { password = "testpassword" }
-
-// 	// Highlight-start
-// 	logging.TraceInfo(logging.Yellow, fmt.Sprintf("OUTBOUND: Dispatching authentication payload to FastAPI for user: %s", username))
-// 	// Highlight-end
-	
-// 	authPayload, err := json.Marshal(FastAPIAuthRequest{Username: username, Password: password})
-// 	if err != nil {
-// 		logging.TraceInfo(logging.Red, "ERROR: Failed to marshal outbound JSON credentials payload")
-// 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
-// 		return
-// 	}
-
-// 	apiURL := "http://dummiesunited.com"
-// 	client := &http.Client{Timeout: 5 * time.Second}
-// 	resp, err := client.Post(apiURL, "application/json", bytes.NewBuffer(authPayload))
-	
-// 	if err != nil {
-// 		// Highlight-start
-// 		logging.TraceInfo(logging.Red, fmt.Sprintf("TRANSPORT FAILURE: FastAPI server at %s could not be reached: %s", apiURL, err.Error()))
-// 		// Highlight-end
-// 		w.Write([]byte("Network bridge down. Could not connect to FastAPI backend."))
-// 		return
-// 	}
-// 	defer resp.Body.Close()
-
-// 	// Highlight-start
-// 	logging.TraceInfo(logging.BrightYellow, fmt.Sprintf("INBOUND: FastAPI responded with status code: %d", resp.StatusCode))
-// 	// Highlight-end
-	
-// 	if resp.StatusCode != http.StatusOK {
-// 		logging.TraceInfo(logging.Red, fmt.Sprintf("AUTH REJECTED: Credentials turned down by FastAPI backend for user: %s", username))
-// 	var responseBytes []byte
-// 		responseBytes = fmt.Appendf(responseBytes, "Authentication failed. Backend returned status: %d", resp.StatusCode)
-		
-// 		// Write the byte slice directly to the browser
-// 		w.Write(responseBytes)
-// 		return
-// 	}
-
-	
-// 	var authResponse FastAPIAuthResponse
-// 	if err := json.NewDecoder(resp.Body).Decode(&authResponse); err != nil {
-// 		logging.TraceInfo(logging.Red, "PARSING ERROR: Unable to cleanly decode allocated API key from JSON response")
-// 		return
-// 	}
-
-// 	// Highlight-start
-// 	logging.TraceInfo(logging.Green, fmt.Sprintf("SUCCESS: Token [%s...] securely retrieved and allocated to memory for user: %s", authResponse.ApiKey[:5], username))
-// 	// Highlight-end
-// 	var responseBytes []byte
-// 		responseBytes = fmt.Appendf(responseBytes, "ATransaction verified! Secure API key mapped successfully to local memory state pipeline: %d", resp.StatusCode)
-		
-// 		// Write the byte slice directly to the browser
-// 		w.Write(responseBytes)
-// 	}
-// }

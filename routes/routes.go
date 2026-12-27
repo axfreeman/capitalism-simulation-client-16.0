@@ -24,12 +24,12 @@ func AuthRoutes() {
 	ds = http.StripPrefix("/static/", fs)
 	Router.PathPrefix("/static/").Handler(ds)
 
-	Router.HandleFunc("/auth/login", auth.LoginFormDisplay)
-	Router.HandleFunc("/auth/loginauth", auth.LoginAuthHandler)
+	Router.HandleFunc("/auth/login", auth.LoginPageHandler).Methods(http.MethodGet)
+	Router.HandleFunc("/auth/loginauth", auth.LoginAuthHandler).Methods(http.MethodPost)
 	Router.HandleFunc("/auth/logout", auth.LogoutHandler)
 	Router.HandleFunc("/auth/register", auth.RegisterAuthHandler)
 	Router.HandleFunc("/auth/registerauth", auth.RegisterAuthHandler)
-
+	
 	Router.HandleFunc("/about", auth.Auth(controllers.AboutHandler))
 	Router.HandleFunc("/welcome", auth.Auth(controllers.WelcomeHandler))
 	Router.HandleFunc("/user/data", controllers.AllData)

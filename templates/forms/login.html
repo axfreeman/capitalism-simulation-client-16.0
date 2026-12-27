@@ -7,6 +7,9 @@
         <h3 class="w3-center"> Please log in </h3>
       </header>
       <form autocomplete="off" class="w3-container" action="/auth/loginauth" method="post">
+        {{if .}}
+          <div class="w3-panel w3-red w3-padding" role="alert">{{.}}</div>
+        {{end}}
         <p>
           <label>Name</label>
           <input autocomplete="off" class="w3-input" type="text" name="username">
