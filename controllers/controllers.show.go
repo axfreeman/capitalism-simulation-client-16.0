@@ -189,38 +189,3 @@ func WelcomeHandler(w http.ResponseWriter, r *http.Request) {
 	views.Tpl.ExecuteTemplate(w, "welcome.html", views.CreateTemplateData(user, ""))
 }
 
-// TODO remove. Just a basic test page
-func AboutHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("Enter AboutHandler")
-	views.Tpl.ExecuteTemplate(w, "about.html", "test")
-}
-
-// Diagnostic function mainly for the developer, to show all the DisplayData
-// TODO this is a crude implementation. There is probably a better way
-func AllDisplayData(w http.ResponseWriter, r *http.Request) {
-	fmt.Println("Enter ShowDisplayData")
-	user := CurrentUser(r)
-	// views.Tpl.ExecuteTemplate(w, "displayData.html", views.CreateTemplateData(user,""))
-
-	templateData := views.CreateTemplateData(user, "")
-	logging.TraceLogf(logging.White, "Template data is %v\n", templateData)
-
-	// Log all the commodities
-	commodityData := templateData.CommodityViews
-	fmt.Println("Commodities")
-	logging.TraceLogf(logging.White, "CommodityViews (%v)\n", commodityData)
-	for i := range *commodityData {
-		v := (*commodityData)[i].(*views.CommodityView).Viewed().(*models.Commodity)
-		fmt.Println(v.Write())
-	}
-	// Log all the Industries
-	industryData := templateData.IndustryViews
-	fmt.Println("Industries")
-	logging.TraceLogf(logging.White, "IndustryViews (%v)\n", industryData)
-	for i := range *industryData {
-		v := (*industryData)[i].(*views.IndustryView).Viewed().(*models.Industry)
-		fmt.Println(v.Write())
-	}
-
-	// TODO send this to a page to be viewed
-}

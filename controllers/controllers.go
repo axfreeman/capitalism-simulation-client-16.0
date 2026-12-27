@@ -5,13 +5,13 @@ package controllers
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
 	"simulation-client/auth"
 	"simulation-client/logging"
 	"simulation-client/models"
 	"simulation-client/views"
 	"strconv"
-
-	"net/http"
 
 	"github.com/gorilla/mux"
 )
@@ -45,11 +45,41 @@ func AllData(w http.ResponseWriter, r *http.Request) {
 // Fetch the data from the client local store, not from the server
 func DisplayData(w http.ResponseWriter, r *http.Request) {
 	user := CurrentUser(r)
-	logging.TraceInfof(logging.Green, "Get Table Data for user %s", user.UserName)
-	output := views.CreateTemplateData(user, "This user's display data")
+	logging.TraceInfof(logging.Green, "Get display data for user %s", user.UserName)
+	output := views.CreateTemplateData(user, "Your display data")
 	templateData, _ := json.MarshalIndent(output, " ", " ")
 	w.Header().Set("Content-Type", "application/json")
 	w.Write([]byte(templateData))
+}
+
+// Diagnostic function mainly for the developer, to show all the DisplayData
+// TODO this is a crude implementation. Rewrite to display in a template
+func AllDisplayData(w http.ResponseWriter, r *http.Request) {
+	fmt.Println("Enter ShowDisplayData")
+	user := CurrentUser(r)
+	// views.Tpl.ExecuteTemplate(w, "displayData.html", views.CreateTemplateData(user,""))
+
+	templateData := views.CreateTemplateData(user, "")
+	logging.TraceLogf(logging.White, "Template data is %v\n", templateData)
+
+	// Log all the commodities
+	commodityData := templateData.CommodityViews
+	fmt.Println("Commodities")
+	logging.TraceLogf(logging.White, "CommodityViews (%v)\n", commodityData)
+	for i := range *commodityData {
+		v := (*commodityData)[i].(*views.CommodityView).Viewed().(*models.Commodity)
+		fmt.Println(v.Write())
+	}
+	// Log all the Industries
+	industryData := templateData.IndustryViews
+	fmt.Println("Industries")
+	logging.TraceLogf(logging.White, "IndustryViews (%v)\n", industryData)
+	for i := range *industryData {
+		v := (*industryData)[i].(*views.IndustryView).Viewed().(*models.Industry)
+		fmt.Println(v.Write())
+	}
+
+	// TODO send this to a page to be viewed
 }
 
 // Report an error by redisplaying the current template with an error message

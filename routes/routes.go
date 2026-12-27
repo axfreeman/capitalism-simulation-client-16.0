@@ -30,10 +30,10 @@ func AuthRoutes() {
 	Router.HandleFunc("/auth/register", auth.RegisterAuthHandler)
 	Router.HandleFunc("/auth/registerauth", auth.RegisterAuthHandler)
 	
-	Router.HandleFunc("/about", auth.Auth(controllers.AboutHandler))
 	Router.HandleFunc("/welcome", auth.Auth(controllers.WelcomeHandler))
 	Router.HandleFunc("/user/data", controllers.AllData)
 	Router.HandleFunc("/user/table-data", controllers.DisplayData)
+	Router.HandleFunc(`/user/all-display-data`, auth.Auth(controllers.AllDisplayData))
 	Router.HandleFunc("/user/dashboard", auth.Auth(controllers.UserDashboard))
 	Router.HandleFunc(`/user/delete/{id}`, auth.Auth(controllers.DeleteSimulation))
 	Router.HandleFunc(`/user/switch/{id}`, auth.Auth(controllers.SwitchSimulation))
@@ -66,7 +66,6 @@ func AuthRoutes() {
 	Router.HandleFunc("/index", auth.Auth(controllers.ShowIndexPage))
 	Router.HandleFunc("/", auth.Auth(controllers.ShowIndexPage))
 	Router.HandleFunc(`/download`, auth.Auth(controllers.Download))
-	Router.HandleFunc(`/all-display-data`, auth.Auth(controllers.AllDisplayData))
 	// TODO temporary test
 	// Router.HandleFunc("/test-auth-login", auth.ProcessLoginSubmit)
 	// TODO purely temporary fix to send reset instruction to API
