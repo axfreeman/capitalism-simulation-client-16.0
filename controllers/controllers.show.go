@@ -6,7 +6,6 @@ package controllers
 import (
 	"fmt"
 	"net/http"
-	"simulation-client/auth"
 	"simulation-client/logging"
 	"simulation-client/models"
 	"simulation-client/views"
@@ -21,8 +20,7 @@ func ShowCommodities(w http.ResponseWriter, r *http.Request, user *models.User) 
 }
 
 // display all industries in the current simulation
-func ShowIndustries(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowIndustries(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "industries.html", Id: 0}
 
 	logging.TraceInfof(logging.BrightYellow, "Fetching industries for user %s", user.UserName)
@@ -30,8 +28,7 @@ func ShowIndustries(w http.ResponseWriter, r *http.Request) {
 }
 
 // display all classes in the current simulation
-func ShowClasses(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowClasses(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "classes.html", Id: 0}
 
 	logging.TraceInfo(logging.BrightYellow, fmt.Sprintf("Fetching classes for user %s", user.UserName))
@@ -39,8 +36,7 @@ func ShowClasses(w http.ResponseWriter, r *http.Request) {
 }
 
 // display all industry stocks in the current simulation
-func ShowIndustryStocks(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowIndustryStocks(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "industry_stocks.html", Id: 0}
 
 	logging.TraceInfof(logging.BrightYellow, "Fetching industry stocks for user %s", user.UserName)
@@ -48,8 +44,7 @@ func ShowIndustryStocks(w http.ResponseWriter, r *http.Request) {
 }
 
 // display all the class stocks in the current simulation
-func ShowClassStocks(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowClassStocks(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "class_stocks.html", Id: 0}
 
 	logging.TraceInfof(logging.BrightYellow, "Fetching class stocks for user %s", user.UserName)
@@ -57,18 +52,7 @@ func ShowClassStocks(w http.ResponseWriter, r *http.Request) {
 }
 
 // display all Trace records in the current simulation
-// TODO OLD CODE - delete in due course
-	// func ShowTrace(w http.ResponseWriter, r *http.Request) {
-	// 	user := auth.CurrentUser(r)
-	// 	user.CurrentPage = models.CurrentPageType{Url: "trace.html", Id: 0}
-	// 	logging.TraceInfof(logging.BrightYellow, "Fetching trace for user %s", user.UserName)
-	// 	t := models.Traces(user)
-	// 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.TemplateData{Trace: t})
-	// }
-
-// display all Trace records in the current simulation
-func ShowTrace(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowTrace(w http.ResponseWriter, r *http.Request, user *models.User) {
 	if user == nil {
 		http.Redirect(w, r, "/auth/login", http.StatusSeeOther)
 		return
@@ -87,10 +71,9 @@ func ShowTrace(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display one specific commodity
-func ShowCommodity(w http.ResponseWriter, r *http.Request) {
+func ShowCommodity(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var id int
-	user := auth.CurrentUser(r)
 	if id, err = FetchIDfromURL(r); err != nil {
 		ReportError(user, w, err.Error())
 	}
@@ -103,10 +86,9 @@ func ShowCommodity(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display one specific industry
-func ShowIndustry(w http.ResponseWriter, r *http.Request) {
+func ShowIndustry(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var id int
-	user := auth.CurrentUser(r)
 	if id, err = FetchIDfromURL(r); err != nil {
 		ReportError(user, w, err.Error())
 	}
@@ -117,10 +99,9 @@ func ShowIndustry(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display one specific class
-func ShowClass(w http.ResponseWriter, r *http.Request) {
+func ShowClass(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var id int
-	user := auth.CurrentUser(r)
 	if id, err = FetchIDfromURL(r); err != nil {
 		ReportError(user, w, err.Error())
 	}
@@ -131,10 +112,9 @@ func ShowClass(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display one specific industry stock
-func ShowIndustryStock(w http.ResponseWriter, r *http.Request) {
+func ShowIndustryStock(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var id int
-	user := auth.CurrentUser(r)
 	if id, err = FetchIDfromURL(r); err != nil {
 		ReportError(user, w, err.Error())
 	}
@@ -147,10 +127,9 @@ func ShowIndustryStock(w http.ResponseWriter, r *http.Request) {
 }
 
 // Display one specific industry stock
-func ShowClassStock(w http.ResponseWriter, r *http.Request) {
+func ShowClassStock(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var id int
-	user := auth.CurrentUser(r)
 	if id, err = FetchIDfromURL(r); err != nil {
 		ReportError(user, w, err.Error())
 	}
@@ -163,16 +142,14 @@ func ShowClassStock(w http.ResponseWriter, r *http.Request) {
 }
 
 // Displays a snapshot of the economy
-func ShowIndexPage(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowIndexPage(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "index.html", Id: 0}
 
 	logging.TraceInfo(logging.BrightYellow, fmt.Sprintf("Showing Index Page for user %s", user.UserName))
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, ""))
 }
 
-func UserDashboard(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func UserDashboard(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "user-dashboard.html", Id: 0}
 
 	views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, ""))
@@ -182,10 +159,8 @@ func NotFound(w http.ResponseWriter, r *http.Request) {
 	views.Tpl.ExecuteTemplate(w, "404.html", "")
 }
 
-// check session for logged in done with middleware Auth()
-func WelcomeHandler(w http.ResponseWriter, r *http.Request) {
+func WelcomeHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 	logging.TraceInfo(logging.BrightGreen, "Enter WelcomeHandler")
-	user := auth.CurrentUser(r)
 	views.Tpl.ExecuteTemplate(w, "welcome.html", views.CreateTemplateData(user, ""))
 }
 
