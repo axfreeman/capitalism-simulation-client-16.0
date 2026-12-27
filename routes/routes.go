@@ -1,5 +1,3 @@
-// PATH: go-auth/routes/auth.go
-
 package routes
 
 import (
@@ -31,28 +29,27 @@ func AuthRoutes() {
 	Router.HandleFunc("/auth/registerauth", auth.RegisterAuthHandler)
 	
 	Router.HandleFunc("/welcome", auth.Auth(controllers.WelcomeHandler))
-	Router.HandleFunc("/user/data", controllers.AllData)
-	Router.HandleFunc("/user/table-data", controllers.DisplayData)
-	Router.HandleFunc(`/user/all-display-data`, auth.Auth(controllers.AllDisplayData))
+	Router.HandleFunc("/user/data", auth.RequireUser(controllers.UserData),)
+	Router.HandleFunc("/user/table-data", auth.RequireUser(controllers.DisplayData),)
+	Router.HandleFunc(`/user/all-display-data`, auth.RequireUser(controllers.AllDisplayData),)
 	Router.HandleFunc("/user/dashboard", auth.Auth(controllers.UserDashboard))
 	Router.HandleFunc(`/user/delete/{id}`, auth.Auth(controllers.DeleteSimulation))
 	Router.HandleFunc(`/user/switch/{id}`, auth.Auth(controllers.SwitchSimulation))
 	Router.HandleFunc(`/user/restart/{id}`, auth.Auth(controllers.RestartSimulation))
 
 	// actions
-	Router.HandleFunc("/action/{action}", controllers.ActionHandler)
+	Router.HandleFunc("/action/{action}", auth.RequireUser(controllers.ActionHandler),)
 
 	// Display controls
 	Router.HandleFunc("/user/forward", controllers.Forward)
 	Router.HandleFunc("/user/back", controllers.Back)
-	Router.HandleFunc("/user/create/{id}",auth.RequireUser(controllers.CreateSimulation),).Methods("POST", "GET")
-	// TODO WAS Router.HandleFunc("/user/create/{id}", controllers.CreateSimulation) remove when tested
+	Router.HandleFunc("/user/create/{id}",auth.RequireUser(controllers.CreateSimulation),)
 	Router.HandleFunc("/user/display-size", controllers.DisplaySize)
 	Router.HandleFunc("/user/display-value", controllers.DisplayValue)
 	Router.HandleFunc("/user/display-price", controllers.DisplayPrice)
 
 	// Table displays
-	Router.HandleFunc("/commodities", auth.Auth(controllers.ShowCommodities))
+	Router.HandleFunc("/commodities", auth.RequireUser(controllers.ShowCommodities),)
 	Router.HandleFunc("/industries", auth.Auth(controllers.ShowIndustries))
 	Router.HandleFunc("/classes", auth.Auth(controllers.ShowClasses))
 	Router.HandleFunc("/industry_stocks", auth.Auth(controllers.ShowIndustryStocks))

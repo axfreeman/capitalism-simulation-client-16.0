@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"simulation-client/auth"
 	"simulation-client/logging"
 	"simulation-client/models"
 	"simulation-client/views"
@@ -18,8 +17,7 @@ import (
 
 // Display the data that are available for the user who made this call
 // Fetch the data from the client local store, not from the server
-func AllData(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func UserData(w http.ResponseWriter, r *http.Request, user *models.User) {
 
 	logging.TraceInfof(logging.Green, "Get Data for user %s", user.UserName)
 
@@ -36,8 +34,7 @@ func AllData(w http.ResponseWriter, r *http.Request) {
 
 // Display the tables that are available for the user who made this call
 // Fetch the data from the client local store, not from the server
-func DisplayData(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func DisplayData(w http.ResponseWriter, r *http.Request, user *models.User) {
 	logging.TraceInfof(logging.Green, "Get display data for user %s", user.UserName)
 	output := views.CreateTemplateData(user, "Your display data")
 	templateData, _ := json.MarshalIndent(output, " ", " ")
@@ -47,9 +44,8 @@ func DisplayData(w http.ResponseWriter, r *http.Request) {
 
 // Diagnostic function mainly for the developer, to show all the DisplayData
 // TODO this is a crude implementation. Rewrite to display in a template
-func AllDisplayData(w http.ResponseWriter, r *http.Request) {
+func AllDisplayData(w http.ResponseWriter, r *http.Request, user *models.User) {
 	fmt.Println("Enter ShowDisplayData")
-	user := auth.CurrentUser(r)
 	// views.Tpl.ExecuteTemplate(w, "displayData.html", views.CreateTemplateData(user,""))
 
 	templateData := views.CreateTemplateData(user, "")

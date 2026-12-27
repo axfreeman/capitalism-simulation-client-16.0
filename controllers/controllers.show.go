@@ -13,8 +13,7 @@ import (
 )
 
 // display all commodities in the current simulation
-func ShowCommodities(w http.ResponseWriter, r *http.Request) {
-	user := auth.CurrentUser(r)
+func ShowCommodities(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "commodities.html", Id: 0}
 
 	logging.TraceInfof(logging.BrightYellow, "Fetching commodities for user %s", user.UserName)

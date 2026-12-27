@@ -14,6 +14,7 @@ import (
 	"simulation-client/auth"
 	"simulation-client/config"
 	"simulation-client/logging"
+	"simulation-client/models"
 	"simulation-client/views"
 	"strconv"
 
@@ -36,12 +37,11 @@ type messageData struct {
 //
 //	user.CurrentPageDetail.Url will be used to display errors if set
 //	otherwise, a standard error page will be displayed
-func ActionHandler(w http.ResponseWriter, r *http.Request) {
+func ActionHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
 	var err error
 	var action string
 	var ok bool
 
-	user := auth.CurrentUser(r)
 	logging.TraceInfof(logging.Green, "Processing action for user %s", user.UserName)
 
 	// Find the requested action
