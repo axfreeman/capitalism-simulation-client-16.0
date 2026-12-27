@@ -41,12 +41,15 @@ func AuthRoutes() {
 	Router.HandleFunc("/action/{action}", auth.RequireUser(controllers.ActionHandler),)
 
 	// Display controls
-	Router.HandleFunc("/user/forward", auth.RequireUser(controllers.Forward),)
-	Router.HandleFunc("/user/back", auth.RequireUser(controllers.Back),)
+	Router.HandleFunc("/user/forward", auth.RequireUser(auth.RequireSimulation(controllers.Forward))).Methods("GET")
+	// Router.HandleFunc("/user/forward", auth.RequireUser(controllers.Forward),)
+	Router.HandleFunc("/user/back", auth.RequireUser(auth.RequireSimulation(controllers.Back))).Methods("GET")
+	// Router.HandleFunc("/user/back", auth.RequireUser(controllers.Back),)
 	Router.HandleFunc("/user/create/{id}",auth.RequireUser(controllers.CreateSimulation),)
-	Router.HandleFunc("/user/display-size", controllers.DisplaySize)
-	Router.HandleFunc("/user/display-value", controllers.DisplayValue)
-	Router.HandleFunc("/user/display-price", controllers.DisplayPrice)
+
+	Router.HandleFunc("/user/display-size",auth.RequireUser(auth.RequireSimulation(controllers.DisplaySize)),)
+	Router.HandleFunc("/user/display-value",auth.RequireUser(auth.RequireSimulation(controllers.DisplayValue)),)
+	Router.HandleFunc("/user/display-price",auth.RequireUser(auth.RequireSimulation(controllers.DisplayPrice)),)
 
 	// Table displays
 	Router.HandleFunc("/commodities", auth.RequireUser(controllers.ShowCommodities),)

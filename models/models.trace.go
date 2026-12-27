@@ -56,27 +56,6 @@ func Traces(u *User) *[]template.HTML {
 	return &htmlTable
 }
 
-// TODO old code - delete in due course
-// func Traces(u *User) *[]template.HTML {
-// 	table := u.GetCurrentSimulation().Trace
-// 	t := table.Table.(*[]Trace)
-// 	l := len(*t)
-// 	htmlTable := make([]template.HTML, l)
-
-// 	for i := range *t {
-// 		var nextLevel int
-// 		item := (*t)[i]
-// 		if i < l-1 {
-// 			nextItem := (*t)[i+1]
-// 			nextLevel = nextItem.Level
-// 		} else {
-// 			nextLevel = item.Level
-// 		}
-// 		htmlTable[i] = item.ShowTrace(nextLevel)
-// 	}
-
-// 	return &htmlTable
-// }
 
 // Create a safe HTML representation for one line of the trace page
 // Facilitate nested accordion using the 'beefup' implementation

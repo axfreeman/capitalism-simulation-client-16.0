@@ -11,7 +11,6 @@ import (
 	"log"
 	"net/http"
 	"simulation-client/api"
-	"simulation-client/auth"
 	"simulation-client/config"
 	"simulation-client/logging"
 	"simulation-client/models"
@@ -51,13 +50,14 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 	}
 	logging.TraceInfof(logging.Green, "User requested action %s", action)
 
-	if action == `setpricesform` {
+	switch action {
+	case `setpricesform`:
 		// Just display the form
 		// Don't do anything else
 		// The action is processed by setpriceshandle when user submits
 		SetPricesFormDisplay(w, r,u)
 		return
-	} else if action == `setpriceshandle` {
+	case `setpriceshandle`:
 		// Special case, because user can change prices at any point in the simulation
 		// but the price change is nevertheless registered as a stage, so that it
 		// can be inspected and traced
@@ -67,7 +67,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 		// we just have a scaffold sufficient to test the effects
 		// of a price change
 		SetPricesPostHandler(w, r, u)
-	} else {
+	default:
 		// Tell the API server to perform the action
 		if _, err = api.UserGetRequest(u.ApiKey, `/action/`+action); err != nil {
 			ReportError(u, w, "The server could not complete the action")
@@ -119,9 +119,8 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 // Comparator stays one step behind Viewed
 // Later we can develop more sophisticated logic
 // If Comparator is at the start, do nothing
-func Back(w http.ResponseWriter, r *http.Request, u *models.User) {
+func Back(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
 	logging.TraceInfo(logging.Green, "Back was requested")
-	sim := u.GetCurrentSimulation()	
 	m := &sim.Manager
 
 	// View one earlier stage and compare it with the preceding
@@ -143,9 +142,8 @@ func Back(w http.ResponseWriter, r *http.Request, u *models.User) {
 // Comparator stays at least one step behind Viewed
 // Later we can develop more sophisticated logic
 // If Viewed is at the current stage, do nothing
-func Forward(w http.ResponseWriter, r *http.Request,u *models.User) {
+func Forward(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.Simulation) {
 	logging.TraceInfo(logging.Green, "Forward was requested")
-	sim := u.GetCurrentSimulation()	
 	m := &sim.Manager
 
 	if m.ViewedTimeStamp < m.TimeStamp {
@@ -166,10 +164,11 @@ func Forward(w http.ResponseWriter, r *http.Request,u *models.User) {
 //	Does not check for validity.
 //
 //	DisplayDimension: the dimension to set - either `Size`, `Value`, or `Price`.
-func SetDisplayDimension(w http.ResponseWriter, r *http.Request, displayDimension string) {
+
+
+func SetDisplayDimension(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation, displayDimension string) {
 	logging.TraceInfof(logging.Green, "Set Display Dimension to %s was requested", displayDimension)
-	u := auth.CurrentUser(r)
-	m := &auth.CurrentUser(r).GetCurrentSimulation().Manager
+	m := &sim.Manager
 
 	logging.TraceInfof(logging.Green, "Display dimension will be changed from %s to %s", m.DisplayDimension, displayDimension)
 	m.DisplayDimension = displayDimension
@@ -181,20 +180,19 @@ func SetDisplayDimension(w http.ResponseWriter, r *http.Request, displayDimensio
 	}
 }
 
-
 // Set the DisplayDimension of this simulation so that use values are displayed
-func DisplaySize(w http.ResponseWriter, r *http.Request) {
-	SetDisplayDimension(w, r, `Size`)
+func DisplaySize(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
+	SetDisplayDimension(w, r, u, sim, "Size")
 }
 
 // Set the DisplayDimension of this simulation so that values are displayed
-func DisplayValue(w http.ResponseWriter, r *http.Request) {
-	SetDisplayDimension(w, r, `Value`)
+func DisplayValue(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
+	SetDisplayDimension(w, r, u,sim,`Value`)
 }
 
 // Set the DisplayDimension of this simulation so that prices are displayed
-func DisplayPrice(w http.ResponseWriter, r *http.Request) {
-	SetDisplayDimension(w, r, `Price`)
+func DisplayPrice(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.Simulation) {
+	SetDisplayDimension(w, r, u, sim,`Price`)
 }
 
 // TODO not working yet
