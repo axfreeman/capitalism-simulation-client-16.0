@@ -11,6 +11,7 @@ import (
 	"simulation-client/models"
 	"simulation-client/views"
 	"strconv"
+	"strings"
 
 	"github.com/gorilla/mux"
 )
@@ -116,6 +117,19 @@ func useLastVisited(last string) bool {
 		return true
 	}
 	return false
+}
+
+// returns the last visited URL. If we were rendering flexible-index.html
+func pageURLForTemplate(tmpl string) string {
+	switch tmpl {
+	case "flexible-index.html":
+		return "/flexible-index"
+	default:
+		if strings.HasPrefix(tmpl, "/") {
+			return tmpl
+		}
+		return "/" + strings.TrimSuffix(tmpl, ".html")
+	}
 }
 
 // Helper function to extract an object ID from a URL and ensure

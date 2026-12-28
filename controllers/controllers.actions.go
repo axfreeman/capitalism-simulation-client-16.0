@@ -107,11 +107,17 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User, sim *
 	// Choose which page to display, depending on what the user was looking at
 	logging.TraceInfof(logging.Green, "The last page this user visited was %v ", u.CurrentPage.Url)
 
-	if useLastVisited(u.CurrentPage.Url) && action != `setprices` {
-		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
-	} else {
-		views.Tpl.ExecuteTemplate(w, "user-dashboard.html", views.CreateTemplateData(u, ""))
+	targetURL := "/"
+	if useLastVisited(u.CurrentPage.Url) && action != "setprices" {
+		targetURL = pageURLForTemplate(u.CurrentPage.Url)
 	}
+	http.Redirect(w, r, targetURL, http.StatusSeeOther)
+
+	// if useLastVisited(u.CurrentPage.Url) && action != `setprices` {
+	// 	views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
+	// } else {
+	// 	views.Tpl.ExecuteTemplate(w, "user-dashboard.html", views.CreateTemplateData(u, ""))
+	// }
 }
 
 // View the previous stage of the simulation
@@ -130,11 +136,18 @@ func Back(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Si
 	logging.TraceInfof(logging.Green, "Viewing timeStamp %d with comparator %d", m.ViewedTimeStamp, m.ComparatorTimeStamp)
 
 	// Display appropriate page depending what the user was looking at
+	targetURL := "/flexible-index"
 	if useLastVisited(u.CurrentPage.Url) {
-		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
-	} else {
-		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+		targetURL = pageURLForTemplate(u.CurrentPage.Url)
 	}
+	http.Redirect(w, r, targetURL, http.StatusSeeOther)
+	
+// TODO remove redundant code in due course
+	// if useLastVisited(u.CurrentPage.Url) {
+	// 	views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
+	// } else {
+	// 	views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+	// }
 }
 
 // View the previous stage of the simulation
@@ -151,11 +164,19 @@ func Forward(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.
 	}
 
 	logging.TraceInfof(logging.Green, "Viewing %d with comparator %d", m.ViewedTimeStamp, m.ComparatorTimeStamp)
+
+	targetURL := "/flexible-index"
 	if useLastVisited(u.CurrentPage.Url) {
-		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
-	} else {
-		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+		targetURL = pageURLForTemplate(u.CurrentPage.Url)
 	}
+	http.Redirect(w, r, targetURL, http.StatusSeeOther)
+
+	// TODO remove redundant code in due course
+	// if useLastVisited(u.CurrentPage.Url) {
+	// 	views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
+	// } else {
+	// 	views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+	// }
 }
 
 // Set the DisplayDimension of this simulation
@@ -170,11 +191,17 @@ func SetDisplayDimension(w http.ResponseWriter, r *http.Request, u *models.User,
 	logging.TraceInfof(logging.Green, "Display dimension will be changed from %s to %s", m.DisplayDimension, displayDimension)
 	m.DisplayDimension = displayDimension
 
+	targetURL := "/flexible-index"
 	if useLastVisited(u.CurrentPage.Url) {
-		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
-	} else {
-		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+		targetURL = pageURLForTemplate(u.CurrentPage.Url)
 	}
+	http.Redirect(w, r, targetURL, http.StatusSeeOther)
+	// TODO remove code below in due course
+	// if useLastVisited(u.CurrentPage.Url) {
+	// 	views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
+	// } else {
+	// 	views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
+	// }
 }
 
 // Set the DisplayDimension of this simulation so that use values are displayed

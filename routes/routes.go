@@ -69,6 +69,9 @@ func AuthRoutes() {
 	// Persist drag-and-drop panel ordering
 	Router.HandleFunc("/flexible-index/reorder", auth.RequireUser(auth.RequireSimulation(controllers.ReorderFlexibleIndex))).Methods("POST")
 	// Flexible economy-wide index view (requires an active simulation)
+	// TODO in due course, rationalise the names and routes for index.
+	// TODO the irrationality arose when we substituted the experimental flexible-index page for the clunky old index page
+	Router.HandleFunc("/flexible-index", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
 	Router.HandleFunc("/index", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
 	Router.HandleFunc("/", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
 
