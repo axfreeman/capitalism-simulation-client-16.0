@@ -163,8 +163,6 @@ func Forward(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.
 //	Does not check for validity.
 //
 //	DisplayDimension: the dimension to set - either `Size`, `Value`, or `Price`.
-
-
 func SetDisplayDimension(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation, displayDimension string) {
 	logging.TraceInfof(logging.Green, "Set Display Dimension to %s was requested", displayDimension)
 	m := &sim.Manager

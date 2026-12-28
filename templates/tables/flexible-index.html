@@ -1,0 +1,28 @@
+{{ $page := . }}
+<div id="economy-panels" class="w3-row-padding">
+  {{ range .Panels }}
+    <section
+      class="{{ .WidthClass }} economy-panel w3-margin-bottom"
+      data-panel-id="{{ .ID }}"
+      data-drilldown-url="{{ .DrilldownURL }}"
+    >
+      <div class="w3-bar w3-light-grey w3-border">
+        <span class="w3-bar-item panel-drag-handle" draggable="true">☰ {{ .Title }}</span>
+        <a class="w3-bar-item w3-button w3-small" href="{{ .DrilldownURL }}">Drill down</a>
+      </div>
+      <div class="w3-container w3-white w3-border w3-border-top-0 panel-body">
+        {{ if eq .ID "commodities" }}
+          {{ template "commodity-table.html" $page }}
+        {{ else if eq .ID "industry" }}
+          {{ if eq $page.DisplayDimension "Size" }}{{ template "industry-table-sizes.html" $page }}{{ end }}
+          {{ if eq $page.DisplayDimension "Value" }}{{ template "industry-table-values.html" $page }}{{ end }}
+          {{ if eq $page.DisplayDimension "Price" }}{{ template "industry-table-prices.html" $page }}{{ end }}
+        {{ else if eq .ID "class" }}
+          {{ if eq $page.DisplayDimension "Size" }}{{ template "class-table-sizes.html" $page }}{{ end }}
+          {{ if eq $page.DisplayDimension "Value" }}{{ template "class-table-values.html" $page }}{{ end }}
+          {{ if eq $page.DisplayDimension "Price" }}{{ template "class-table-prices.html" $page }}{{ end }}
+        {{ end }}
+      </div>
+    </section>
+  {{ end }}
+</div>

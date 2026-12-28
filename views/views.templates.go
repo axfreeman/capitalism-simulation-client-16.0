@@ -40,6 +40,14 @@ func ComparedObject[T models.Object](u models.User, objectType string, id int) *
 	return nil
 }
 
+type FlexibleIndexPanel struct {
+	ID           string // e.g. "commodities", "industry", "class"
+	Dimension    string // e.g. "Size", "Value", "Price" (empty if N/A)	
+	Title        string // e.g. "Commodities", "Industries (Size)"
+	DrilldownURL string // Route to the single-table drill-down view
+	WidthClass   string // W3.CSS column class, e.g. "w3-col l12" or "w3-col l6"
+}
+
 // Commonly-used Views to pass into templates
 type TemplateData struct {
 	Title              string
@@ -59,6 +67,7 @@ type TemplateData struct {
 	ComparatorState    string
 	DisplayDimension   string
 	Message            string
+	Panels             []FlexibleIndexPanel	
 }
 
 // Supplies data to pass into Templates for display

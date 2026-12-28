@@ -65,6 +65,17 @@ func AuthRoutes() {
 	Router.HandleFunc("/index", auth.RequireUser(controllers.ShowIndexPage))
 	Router.HandleFunc("/", auth.RequireUser(controllers.ShowIndexPage))
 
+	// flexible index
+	// Flexible economy-wide index view (requires an active simulation)
+
+		// TODO Router.HandleFunc("/flexible-index", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
+	// Persist drag-and-drop panel ordering
+		// TODO Router.HandleFunc("/flexible-index/reorder", auth.RequireUser(auth.RequireSimulation(controllers.ReorderFlexibleIndex))).Methods("POST")
+
+	// Optional: add/remove or reset pinned FlexibleIndexPanel items
+	// Router.HandleFunc("/flexible-index/toggle",auth.RequireUser(auth.RequireSimulation(controllers.ToggleFlexibleIndexPanel))).Methods("POST")
+	// Router.HandleFunc("/flexible-index/reset",auth.RequireUser(auth.RequireSimulation(controllers.ResetFlexibleIndexPanels))).Methods("POST")
+
 	// Not found page
 	Router.NotFoundHandler = http.HandlerFunc(controllers.NotFound)
 

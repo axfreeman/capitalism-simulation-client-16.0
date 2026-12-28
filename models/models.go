@@ -33,6 +33,7 @@ type Simulation struct {
 	Manager Manager  // Manager for the Stages of this simulation
 	Stages  []*Stage // All Stages generated during one simulation
 	Trace   *Table
+	FlexibleIndexOrder []string // e.g. ["commodities", "class", "industry"]
 }
 
 // Constructor for a Simulation with empty Stages and nil Manager elements
