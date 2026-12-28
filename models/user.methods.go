@@ -5,11 +5,13 @@ import (
 )
 
 // Retrieve the current simulation
+// This should ONLY be called from RequireSimulation, which arranges for a graceful
+// degradation if the simulation is missing. However it is maintained separately
+// in case the method for retrieving the simulation is changed, down the line
 func (u *User) GetCurrentSimulation() *Simulation {
 	s, ok := u.Simulations[u.CurrentSimulationID]
 	if !ok {
-		logging.TraceErrorf("could not retrieve the simulation with id %d", u.CurrentSimulationID)
-		// log.Fatalf("could not retrieve the simulation with id %d", u.CurrentSimulationID) //TODO very temporary
+		logging.TraceErrorf("GetCurrentSimulation could not retrieve the simulation with id %d", u.CurrentSimulationID)
 		return nil
 	}
 	return s

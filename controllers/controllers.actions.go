@@ -36,7 +36,7 @@ type messageData struct {
 //
 //	user.CurrentPageDetail.Url will be used to display errors if set
 //	otherwise, a standard error page will be displayed
-func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
+func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
 	var err error
 	var action string
 	var ok bool
@@ -66,7 +66,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 		// TODO this isn't easy so at this point in development
 		// we just have a scaffold sufficient to test the effects
 		// of a price change
-		SetPricesPostHandler(w, r, u)
+		SetPricesPostHandler(w, r, u, sim)
 	default:
 		// Tell the API server to perform the action
 		if _, err = api.UserGetRequest(u.ApiKey, `/action/`+action); err != nil {
@@ -77,8 +77,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 	// The action worked. Now retrieve the results from the API and store them locally.
 	// Create a new Stage and Append it to Datasets. Set the TimeStamps,
 	// moving the comparator to immediately preceding stage
-	simulation := u.GetCurrentSimulation()
-	manager := &simulation.Manager
+	manager := &sim.Manager
 	manager.ComparatorTimeStamp = manager.ViewedTimeStamp
 	manager.ViewedTimeStamp += 1
 	manager.TimeStamp += 1
@@ -92,7 +91,7 @@ func ActionHandler(w http.ResponseWriter, r *http.Request, u *models.User) {
 
 	// Fetch the trace table
 	// TODO this could get very big. Can we do an incremental fetch?
-	if err = api.Fetch(u.ApiKey, simulation.Trace); err != nil {
+	if err = api.Fetch(u.ApiKey, sim.Trace); err != nil {
 		logging.TraceErrorf("Could not retrieve trace data for simulation with id %d using apikey %s", u.CurrentSimulationID, u.ApiKey)
 		ReportError(u, w, "oops")
 		return
@@ -181,18 +180,18 @@ func SetDisplayDimension(w http.ResponseWriter, r *http.Request, u *models.User,
 }
 
 // Set the DisplayDimension of this simulation so that use values are displayed
-func DisplaySize(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
-	SetDisplayDimension(w, r, u, sim, "Size")
+func DisplaySize(w http.ResponseWriter, r *http.Request, u *models.User, s *models.Simulation) {
+	SetDisplayDimension(w, r, u, s, "Size")
 }
 
 // Set the DisplayDimension of this simulation so that values are displayed
-func DisplayValue(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
-	SetDisplayDimension(w, r, u,sim,`Value`)
+func DisplayValue(w http.ResponseWriter, r *http.Request, u *models.User, s *models.Simulation) {
+	SetDisplayDimension(w, r, u, s,`Value`)
 }
 
 // Set the DisplayDimension of this simulation so that prices are displayed
-func DisplayPrice(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.Simulation) {
-	SetDisplayDimension(w, r, u, sim,`Price`)
+func DisplayPrice(w http.ResponseWriter, r *http.Request,u *models.User, s *models.Simulation) {
+	SetDisplayDimension(w, r, u, s,`Price`)
 }
 
 // TODO not working yet
@@ -213,7 +212,7 @@ func RestartSimulation(w http.ResponseWriter, r *http.Request) {
 
 // Process post request to change prices, submitted from form
 // TODO under development
-func SetPricesPostHandler(w http.ResponseWriter, r *http.Request, user *models.User) {
+func SetPricesPostHandler(w http.ResponseWriter, r *http.Request, user *models.User, sim *models.Simulation) {
 	var err error
 	var req *http.Request
 	var res *http.Response
@@ -290,8 +289,7 @@ func SetPricesPostHandler(w http.ResponseWriter, r *http.Request, user *models.U
 
 	// Fetch the trace table (because it has been modified by a route other than performing an action)
 	// TODO this could get very big. Can we do an incremental fetch?
-	simulation := user.GetCurrentSimulation()
-	if err = api.Fetch(user.ApiKey, simulation.Trace); err != nil {
+	if err = api.Fetch(user.ApiKey, sim.Trace); err != nil {
 		logging.TraceErrorf("Could not retrieve trace data for simulation with id %d using apikey %s", user.CurrentSimulationID, user.ApiKey)
 		ReportError(user, w, "oops")
 		return
