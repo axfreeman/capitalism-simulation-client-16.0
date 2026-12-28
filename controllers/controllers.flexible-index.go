@@ -12,13 +12,13 @@ import (
 )
 
 var defaultPanelOrder = []string{
-	"commodities",
 	"industry_stock:Size",
 	"industry_stock:Value",
 	"industry_stock:Price",
 	"class_stock:Size",
 	"class_stock:Value",
 	"class_stock:Price",
+	"commodities",
 }
 
 type reorderFlexibleIndexRequest struct {

@@ -1,107 +1,109 @@
-.flexible-grid {
+.flex-grid {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  margin-top: 56px; /* clears the fixed w3-top menu bar */
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: dense;
+  gap: 10px;
+  padding: 10px;
   align-items: start;
 }
 
-.panel-card {
-  grid-column: span 6; /* default half-width for side-by-side comparisons */
-  background: #fff;
-  border: 1px solid #d8dee4;
-  border-radius: 6px;
-  overflow: hidden;
-}
-
-.panel-card--full {
-  grid-column: 1 / -1; /* e.g., commodities */
-}
-
-@media (max-width: 900px) {
-  .panel-card {
-    grid-column: 1 / -1;
+@media (min-width: 1440px) {
+  .flex-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.econ-table-card {
-  width: 100%;
+@media (max-width: 960px) {
+  .flex-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.flex-panel {
+  position: relative;
+  min-width: 0;
+  border-radius: 4px;
+}
+
+.flex-panel--full {
+  grid-column: 1 / -1;
+}
+
+.flex-panel__body {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+}
+
+/* Cancel w3-section's vertical margins inside the grid */
+.flex-panel__body .w3-section {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+
+/* Drag handle sits over the blue table header without adding a bar */
+.flex-drag-handle {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  border: 0;
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  border-radius: 3px;
+  padding: 2px 6px;
+  font-size: 13px;
+  line-height: 1.2;
+  cursor: grab;
+}
+
+.flex-drag-handle:hover {
+  background: rgba(255, 255, 255, 0.38);
+}
+
+.flex-drag-handle:active {
+  cursor: grabbing;
+}
+
+/* Auto-fit card & compact table rules */
+.econ-table-card--fit {
+  display: inline-block;
+  width: fit-content;
   max-width: 100%;
   margin: 0;
-  box-sizing: border-box;
 }
 
 .econ-table-wrap {
-  width: 100%;
-  overflow-x: auto;
+  max-height: 36vh;
+  overflow: auto;
+  max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
 
-.econ-table {
-  width: 100%;
-  min-width: 420px; /* keeps numeric columns readable inside l6 cards */
-  table-layout: fixed;
-  border-collapse: collapse;
-}
-
-.econ-table th,
-.econ-table td {
-  padding: 6px 8px;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
-.econ-col-name {
-  width: 40%;
-  text-align: left;
-}
-
-.econ-col-num {
-  width: 15%;
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* Center the card at its natural content width inside the grid cell */
-.econ-table-card--fit {
-  width: fit-content;
-  max-width: 100%;
-  margin: 0 auto;
-  justify-self: center;
-  box-sizing: border-box;
-}
-
-
 .econ-table--auto {
   width: auto;
-  max-width: 100%;
-  table-layout: auto;
   border-collapse: collapse;
   border-spacing: 0;
-  line-height: 1.2;
+  font-size: 13px;
+  line-height: 1.1;
 }
 
 .econ-table--auto th,
 .econ-table--auto td {
-  padding: 2px 8px; /* try 2px 6px if you want it even tighter */
+  padding: 1px 7px;
+  white-space: nowrap;
   vertical-align: middle;
-  white-space: nowrap;
 }
-
-
-/* .econ-table--auto {
-  width: auto;
-  max-width: 100%;
-  table-layout: auto;
-  border-collapse: collapse;
-}
-
-.econ-table--auto th,
-.econ-table--auto td {
-  padding: 6px 10px;
-  white-space: nowrap;
-} */
 
 .econ-table--auto th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
   text-align: center;
 }
 
@@ -116,4 +118,25 @@
   height: 20px;
   margin: 0 auto;
   object-fit: contain;
+}
+
+/* 2D drag-and-drop states */
+.flex-panel.is-dragging {
+  opacity: 0.45;
+}
+
+.flex-panel.is-drop-target {
+  outline: 2px dashed #2196F3;
+  outline-offset: 4px;
+}
+
+/* Compact graphics inside the Commodities table */
+#commodities-table td img,
+#commodities-table td svg {
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  object-fit: contain;
+  vertical-align: middle;
 }

@@ -3,25 +3,28 @@
 {{ template "menu.html" . }}
 
 {{ $root := . }}
-<div id="flexible-panels" class="flexible-grid">
+<div id="flexible-panels" class="flex-grid">
   {{ range .Panels }}
     {{ $dim := .Dimension }}
     {{ if not $dim }}{{ $dim = $root.DisplayDimension }}{{ end }}
+    {{ $key := .ID }}
+    {{ if .Dimension }}{{ $key = printf "%s:%s" .ID .Dimension }}{{ end }}
+
     <section
-      class="panel-card {{ if eq .WidthClass "w3-col l12" }}panel-card--full{{ end }} economy-panel"
-      draggable="true"
-      data-panel-key="{{ .ID }}{{ if .Dimension }}:{{ .Dimension }}{{ end }}"
+      class="flex-panel {{ if eq .WidthClass "w3-col l12" }}flex-panel--full{{ end }}"
+      data-panel-key="{{ $key }}"
       data-panel-id="{{ .ID }}"
-      data-drilldown-url="{{ .DrilldownURL }}"
+      data-panel-dimension="{{ .Dimension }}"
     >
-      <header class="panel-header w3-bar w3-light-grey w3-border">
-        <span class="w3-bar-item panel-drag-handle drag-handle" title="Drag to reorder">☰ {{ .Title }}</span>
-        {{ if .Dimension }}
-          <span class="w3-bar-item dim-badge dim-badge--{{ .Dimension }}">{{ .Dimension }}</span>
-        {{ end }}
-        <a class="w3-bar-item w3-right w3-button w3-small panel-drilldown" href="{{ .DrilldownURL }}">Drill down</a>
-      </header>
-      <div class="w3-container w3-white w3-border w3-border-top-0 panel-body">
+      <button
+        type="button"
+        class="flex-drag-handle"
+        draggable="true"
+        title="Drag to reorder {{ .Title }}"
+        aria-label="Drag to reorder {{ .Title }}"
+      >☰</button>
+
+      <div class="flex-panel__body">
         {{ if eq .ID "commodities" }}
           {{ template "commodity-table.html" $root }}
         {{ else if eq .ID "industry_stock" }}
@@ -37,3 +40,5 @@
     </section>
   {{ end }}
 </div>
+
+<script src="/static/js/flexible-index.js"></script>
