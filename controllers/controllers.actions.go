@@ -133,7 +133,7 @@ func Back(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Si
 	if useLastVisited(u.CurrentPage.Url) {
 		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
 	} else {
-		views.Tpl.ExecuteTemplate(w, "index.html", views.CreateTemplateData(u, ""))
+		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
 	}
 }
 
@@ -154,7 +154,7 @@ func Forward(w http.ResponseWriter, r *http.Request,u *models.User, sim *models.
 	if useLastVisited(u.CurrentPage.Url) {
 		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
 	} else {
-		views.Tpl.ExecuteTemplate(w, "index.html", views.CreateTemplateData(u, ""))
+		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
 	}
 }
 
@@ -173,7 +173,7 @@ func SetDisplayDimension(w http.ResponseWriter, r *http.Request, u *models.User,
 	if useLastVisited(u.CurrentPage.Url) {
 		views.Tpl.ExecuteTemplate(w, u.CurrentPage.Url, views.CreateTemplateData(u, ""))
 	} else {
-		views.Tpl.ExecuteTemplate(w, "index.html", views.CreateTemplateData(u, ""))
+		views.Tpl.ExecuteTemplate(w, "flexible-index.html", views.CreateTemplateData(u, ""))
 	}
 }
 

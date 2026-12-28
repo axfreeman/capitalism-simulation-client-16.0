@@ -1,0 +1,119 @@
+.flexible-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.panel-card {
+  grid-column: span 6; /* default half-width for side-by-side comparisons */
+  background: #fff;
+  border: 1px solid #d8dee4;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.panel-card--full {
+  grid-column: 1 / -1; /* e.g., commodities */
+}
+
+@media (max-width: 900px) {
+  .panel-card {
+    grid-column: 1 / -1;
+  }
+}
+
+.econ-table-card {
+  width: 100%;
+  max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.econ-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.econ-table {
+  width: 100%;
+  min-width: 420px; /* keeps numeric columns readable inside l6 cards */
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.econ-table th,
+.econ-table td {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.econ-col-name {
+  width: 40%;
+  text-align: left;
+}
+
+.econ-col-num {
+  width: 15%;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* Center the card at its natural content width inside the grid cell */
+.econ-table-card--fit {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  justify-self: center;
+  box-sizing: border-box;
+}
+
+
+.econ-table--auto {
+  width: auto;
+  max-width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+  border-spacing: 0;
+  line-height: 1.2;
+}
+
+.econ-table--auto th,
+.econ-table--auto td {
+  padding: 2px 8px; /* try 2px 6px if you want it even tighter */
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+
+/* .econ-table--auto {
+  width: auto;
+  max-width: 100%;
+  table-layout: auto;
+  border-collapse: collapse;
+}
+
+.econ-table--auto th,
+.econ-table--auto td {
+  padding: 6px 10px;
+  white-space: nowrap;
+} */
+
+.econ-table--auto th {
+  text-align: center;
+}
+
+.econ-table--auto th:first-child,
+.econ-table--auto td:first-child {
+  text-align: left;
+}
+
+.econ-header-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  margin: 0 auto;
+  object-fit: contain;
+}

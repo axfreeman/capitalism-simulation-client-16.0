@@ -62,15 +62,15 @@ func AuthRoutes() {
 	Router.HandleFunc("/industry/{id}", auth.RequireUser(controllers.ShowIndustry))
 	Router.HandleFunc("/class/{id}", auth.RequireUser(controllers.ShowClass))
 	Router.HandleFunc("/trace", auth.RequireUser(controllers.ShowTrace))
-	Router.HandleFunc("/index", auth.RequireUser(controllers.ShowIndexPage))
-	Router.HandleFunc("/", auth.RequireUser(controllers.ShowIndexPage))
+	// Router.HandleFunc("/index", auth.RequireUser(controllers.ShowIndexPage))
+	// Router.HandleFunc("/", auth.RequireUser(controllers.ShowIndexPage))
 
-	// flexible index
-	// Flexible economy-wide index view (requires an active simulation)
 
-		// TODO Router.HandleFunc("/flexible-index", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
 	// Persist drag-and-drop panel ordering
-		// TODO Router.HandleFunc("/flexible-index/reorder", auth.RequireUser(auth.RequireSimulation(controllers.ReorderFlexibleIndex))).Methods("POST")
+	Router.HandleFunc("/flexible-index/reorder", auth.RequireUser(auth.RequireSimulation(controllers.ReorderFlexibleIndex))).Methods("POST")
+	// Flexible economy-wide index view (requires an active simulation)
+	Router.HandleFunc("/index", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
+	Router.HandleFunc("/", auth.RequireUser(auth.RequireSimulation(controllers.ShowFlexibleIndex))).Methods("GET")
 
 	// Optional: add/remove or reset pinned FlexibleIndexPanel items
 	// Router.HandleFunc("/flexible-index/toggle",auth.RequireUser(auth.RequireSimulation(controllers.ToggleFlexibleIndexPanel))).Methods("POST")

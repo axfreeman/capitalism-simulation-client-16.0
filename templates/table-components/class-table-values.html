@@ -1,33 +1,30 @@
-<div class="w3-section w3-card-4 w3-serif" style="width:fit-content; margin:auto">
+<div class="w3-section w3-card-4 w3-serif econ-table-card econ-table-card--fit">
   <header class="w3-container w3-blue">
-    <div class="w3-center">Values</div>
+    <div class="w3-center">Social Classes (Values)</div>
   </header>
 
-  <table class="table table-striped w-auto" id="class-values">
-    <thead>
-      <tr>
-        <th style="width:30%">Class</th>
-        <th style="text-align:center; width:15%">
-          <img src="/static/img/civil-rights-red.png" alt="value" style="width:24px;height:24px;" />
-        <th style="text-align:center; width:20%">
-          <img src="/static/img/food-fork-drink-green.png" alt="value" style="width:24px;height:24px;" />
-        </th>
-        <th style="text-align:center; width:20%">
-          <img src="/static/img/cash-yellow.png" alt="value" style="width:24px;height:24px;" />
-        </th>
-        <th style="text-align:center; width:15%">Sales</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{range .ClassViews }}
-      <tr>
-        {{ Link . `class` `Name`}}
-        {{ Show . "Population"}}
-        {{ Show .ConsumptionView "Value" }}
-        {{ Show .MoneyView "Value" }}
-        {{ Show .SalesView "Value" }}
-      </tr>
-      {{end}}
-    </tbody>
-  </table>
+  <div class="econ-table-wrap">
+    <table class="econ-table econ-table--auto" id="class-values">
+      <thead>
+        <tr>
+          <th>Class</th>
+          <th><img class="econ-header-icon" src="/static/img/civil-rights-red.png" alt="Population" /></th>
+          <th><img class="econ-header-icon" src="/static/img/food-fork-drink-green.png" alt="Consumption" /></th>
+          <th><img class="econ-header-icon" src="/static/img/cash-yellow.png" alt="Money" /></th>
+          <th>Sales</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .ClassViews }}
+        <tr>
+          {{ Link . `class` `Name` }}
+          {{ Show . "Population" }}
+          {{ Show .ConsumptionView "Value" }}
+          {{ Show .MoneyView "Value" }}
+          {{ Show .SalesView "Value" }}
+        </tr>
+        {{ end }}
+      </tbody>
+    </table>
+  </div>
 </div>

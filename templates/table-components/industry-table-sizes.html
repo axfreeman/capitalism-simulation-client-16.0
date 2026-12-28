@@ -1,33 +1,35 @@
-<div class="w3-section w3-card-4 w3-serif" style="width:fit-content; margin:auto">
+<div class="w3-section w3-card-4 w3-serif econ-table-card econ-table-card--fit">
   <header class="w3-container w3-blue">
-    <div class="w3-center">Use Values </div>
+    <div class="w3-center">Industries (Use Values)</div>
   </header>
-  <table>
-    <thead>
-     <tr>
-        <th style="white-space: nowrap; text-align: left; padding: 8px 16px;">Industry</th>
-        <!-- If ConstantViews creates dynamic columns, add matching headers here too -->
-        <th style="text-align:center; padding: 8px 12px;">C</th>
-        <th style="text-align:center; padding: 8px 12px;">V</th>
-        <th style="text-align:center; padding: 8px 12px;">M</th>
-        <th style="text-align:center; padding: 8px 12px;">C'(Sales)</th>
-        <th style="text-align:center; padding: 8px 12px;">Output</th>
-      </tr>
-    </thead>
-    <tbody>
-      {{range .IndustryViews }}
+
+  <div class="econ-table-wrap">
+    <table class="econ-table econ-table--auto">
+      <thead>
         <tr>
-        {{ Link . "industry" `Name`}}
-        {{range .ConstantViews }}
+          <th>Industry</th>
+          <th>C</th>
+          <th>V</th>
+          <th>M</th>
+          <th>C'(Sales)</th>
+          <th>Output</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{ range .IndustryViews }}
+        <tr>
+          {{ Link . "industry" `Name` }}
+          {{ range .ConstantViews }}
           {{ Show . "Size" }}
+          {{ end }}
+          {{ Show .ConstantView "Size" }}
+          {{ Show .VariableView "Size" }}
+          {{ Show .MoneyView "Size" }}
+          {{ Show .SalesView "Size" }}
+          {{ Show . "OutputScale" }}
+        </tr>
         {{ end }}
-        {{ Show .ConstantView "Size" }}
-        {{ Show .VariableView "Size" }}
-        {{ Show .MoneyView "Size" }}
-        {{ Show .SalesView "Size"}}
-        {{ Show . "OutputScale" }}
-      </tr>
-      {{end}}
-    </tbody>
-  </table>
+      </tbody>
+    </table>
+  </div>
 </div>

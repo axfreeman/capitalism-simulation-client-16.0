@@ -111,7 +111,7 @@ func useLastVisited(last string) bool {
 		`classes.html`,
 		`industry_stocks.html`,
 		`class_stocks.html`,
-		`index.html`,
+		`flexible-index.html`,
 		`/`:
 		return true
 	}

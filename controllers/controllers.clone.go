@@ -7,7 +7,6 @@ import (
 	"simulation-client/api"
 	"simulation-client/logging"
 	"simulation-client/models"
-	"simulation-client/views"
 	"strconv"
 
 	"github.com/gorilla/mux"
@@ -146,10 +145,8 @@ func CreateSimulation(w http.ResponseWriter, r *http.Request, user *models.User)
 	currentSim.Manager.ViewedTimeStamp = 0
 	currentSim.Manager.ComparatorTimeStamp = 0
 
-	user.CurrentPage = models.CurrentPageType{Url: "index.html", Id: 0}
-	if err := views.Tpl.ExecuteTemplate(w, user.CurrentPage.Url, views.CreateTemplateData(user, "")); err != nil {
-		logging.TraceErrorf("Failed rendering index.html after CreateSimulation: %v", err)
-	}
+	user.CurrentPage = models.CurrentPageType{Url: "flexible-index.html", Id: 0}
+	http.Redirect(w, r, "/index", http.StatusSeeOther)
 }
 
 

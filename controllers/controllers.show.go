@@ -142,6 +142,7 @@ func ShowClassStock(w http.ResponseWriter, r *http.Request, user *models.User) {
 }
 
 // Displays a snapshot of the economy
+// TODO should be redundant
 func ShowIndexPage(w http.ResponseWriter, r *http.Request, user *models.User) {
 	user.CurrentPage = models.CurrentPageType{Url: "index.html", Id: 0}
 
