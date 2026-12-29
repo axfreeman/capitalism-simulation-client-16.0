@@ -59,20 +59,20 @@ func ShowFlexibleIndex(w http.ResponseWriter, r *http.Request, u *models.User, s
 	}
 
 	// little check to see if we have a valid non-empty viewModel
-	logging.TraceInfof(logging.BrightBlue,
-		"flexible-index debug: sim=%v catalogLen=%d orderLen=%d resolved=%v",
-		sim != nil,
-		len(views.FlexibleIndexCatalog),
-		len(views.FlexibleIndexCatalogOrder),
-		resolvedOrder,
-	)	
-
-	logging.TraceInfof(
-		logging.BrightBlue,"flexible-index viewModel: type=%T order=%v catalogLen=%d",
-		viewModel,
-		viewModel.ActivePanelOrder,
-		len(viewModel.Catalog),
-	)
+	// uncomment for debug diagnostics
+	// logging.TraceInfof(logging.BrightBlue,
+	// 	"flexible-index debug: sim=%v catalogLen=%d orderLen=%d resolved=%v",
+	// 	sim != nil,
+	// 	len(views.FlexibleIndexCatalog),
+	// 	len(views.FlexibleIndexCatalogOrder),
+	// 	resolvedOrder,
+	// )	
+	// logging.TraceInfof(
+	// 	logging.BrightBlue,"flexible-index viewModel: type=%T order=%v catalogLen=%d",
+	// 	viewModel,
+	// 	viewModel.ActivePanelOrder,
+	// 	len(viewModel.Catalog),
+	// )
 
 	if err := views.Tpl.ExecuteTemplate(w, "flexible-index.html", viewModel); err != nil {
 		logging.TraceErrorf("failed rendering flexible-index.html: %v", err)

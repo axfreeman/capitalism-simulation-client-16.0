@@ -58,7 +58,8 @@ func main() {
 				log.Printf("renderPanel error: name=%q err=%v", name, err)
 				return "", err
 			}
-			log.Printf("renderPanel exit: name=%q bytes=%d", name, buf.Len())
+			// uncheck this to debug any renderPanel failures
+			// log.Printf("renderPanel exit: name=%q bytes=%d", name, buf.Len())
 			return template.HTML(buf.String()), nil
 		},
 	}
