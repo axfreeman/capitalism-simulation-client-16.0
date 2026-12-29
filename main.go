@@ -1,6 +1,8 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
 	"html/template"
 	"log"
 	"net/http"
@@ -43,6 +45,22 @@ func main() {
 		"IndustryStockCommodityLink": views.IndustryStockCommodityLink,
 		"ClassStockCommodityLink":    views.ClassStockCommodityLink,
 		"StockClassLink":             views.StockClassLink,
+		"renderPanel": func(name string, data any) (template.HTML, error) {
+			log.Printf("renderPanel enter: name=%q tplNil=%v", name, views.Tpl == nil)
+			if name == "" {
+				return "", nil
+			}
+			if views.Tpl == nil {
+				return "", fmt.Errorf("templates not initialized")
+			}
+			var buf bytes.Buffer
+			if err := views.Tpl.ExecuteTemplate(&buf, name, data); err != nil {
+				log.Printf("renderPanel error: name=%q err=%v", name, err)
+				return "", err
+			}
+			log.Printf("renderPanel exit: name=%q bytes=%d", name, buf.Len())
+			return template.HTML(buf.String()), nil
+		},
 	}
 
 	views.Tpl, err = template.New("").Funcs(funcMap).ParseGlob("./templates/*/*")

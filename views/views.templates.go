@@ -67,7 +67,9 @@ type TemplateData struct {
 	ComparatorState    string
 	DisplayDimension   string
 	Message            string
-	Panels             []FlexibleIndexPanel	
+	PanelOrder   	   []string
+	Catalog      	   map[string]PanelSpec
+	CatalogOrder 	   []string
 }
 
 // Supplies data to pass into Templates for display
@@ -133,6 +135,8 @@ func CreateTemplateData(u *models.User, message string) (templateData TemplateDa
 				ClassStockViews:    nil,
 				Trace:              nil,
 				Message:            failMessage, // Displayed safely inside UI status message zone
+				Catalog:            FlexibleIndexCatalog,
+				CatalogOrder:       FlexibleIndexCatalogOrder,				
 			}
 		}
 	}()
@@ -157,6 +161,8 @@ func CreateTemplateData(u *models.User, message string) (templateData TemplateDa
 			ClassStockViews:    nil,
 			Trace:              nil,
 			Message:            message,
+			Catalog:            FlexibleIndexCatalog,
+			CatalogOrder:       FlexibleIndexCatalogOrder,			
 		}
 	}
 
@@ -195,6 +201,8 @@ func CreateTemplateData(u *models.User, message string) (templateData TemplateDa
 		IndustryStockViews: IndustryStockViews(isv, isc),
 		ClassStockViews:    ClassStockViews(csv, csc),
 		Message:            message,
+		Catalog:            FlexibleIndexCatalog,
+		CatalogOrder:       FlexibleIndexCatalogOrder,			
 	}
 
 	return templateData

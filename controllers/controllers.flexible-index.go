@@ -1,8 +1,16 @@
+// Package controllers implements HTTP handlers and orchestration logic for
+// simulation routes.
+//
+// The flexible-index handlers in this file (ShowFlexibleIndex and
+// ReorderFlexibleIndex) manage rendering and persistence for the customizable
+// economy overview screen. Panel keys are validated, normalized, and resolved
+// directly against views.FlexibleIndexCatalog so display titles, layout
+// widths, and template mappings stay aligned with the catalog while preserving
+// backward compatibility for legacy bare IDs and casing variants.
 package controllers
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -11,16 +19,6 @@ import (
 	"simulation-client/views"
 )
 
-var defaultPanelOrder = []string{
-	"industry_stock:Size",
-	"industry_stock:Value",
-	"industry_stock:Price",
-	"class_stock:Size",
-	"class_stock:Value",
-	"class_stock:Price",
-	"commodities",
-}
-
 type reorderFlexibleIndexRequest struct {
 	Order []string `json:"order"`
 }
@@ -28,22 +26,55 @@ type reorderFlexibleIndexRequest struct {
 func ShowFlexibleIndex(w http.ResponseWriter, r *http.Request, u *models.User, sim *models.Simulation) {
 	data := views.CreateTemplateData(u, "")
 
-	var order []string
 	fallbackDim := data.DisplayDimension
+	var rawOrder []string
 
 	if sim != nil {
-		if len(sim.FlexibleIndexOrder) > 0 {
-			order = sim.FlexibleIndexOrder
-		}
 		if dim := normalizeDimension(sim.Manager.DisplayDimension); dim != "" {
 			fallbackDim = dim
 			data.DisplayDimension = dim
 		}
+		if len(sim.FlexibleIndexOrder) > 0 {
+			rawOrder = sim.FlexibleIndexOrder
+		}
 	}
 
-	data.Panels = buildFlexiblePanels(order, fallbackDim)
+	resolvedOrder := normalizePanelOrder(rawOrder, fallbackDim)
+	if len(resolvedOrder) == 0 {
+		resolvedOrder = append([]string(nil), views.FlexibleIndexCatalogOrder...)
+	}
 
-	if err := views.Tpl.ExecuteTemplate(w, "flexible-index.html", data); err != nil {
+	if sim != nil {
+		sim.FlexibleIndexOrder = resolvedOrder
+	}
+
+	// If another template needs the active order without adding PanelOrder to
+	// TemplateData, pass a small payload struct to ExecuteTemplate instead.
+	viewModel := struct {
+		views.TemplateData
+		ActivePanelOrder []string
+	}{
+		TemplateData:     data,
+		ActivePanelOrder: resolvedOrder,
+	}
+
+	// little check to see if we have a valid non-empty viewModel
+	logging.TraceInfof(logging.BrightBlue,
+		"flexible-index debug: sim=%v catalogLen=%d orderLen=%d resolved=%v",
+		sim != nil,
+		len(views.FlexibleIndexCatalog),
+		len(views.FlexibleIndexCatalogOrder),
+		resolvedOrder,
+	)	
+
+	logging.TraceInfof(
+		logging.BrightBlue,"flexible-index viewModel: type=%T order=%v catalogLen=%d",
+		viewModel,
+		viewModel.ActivePanelOrder,
+		len(viewModel.Catalog),
+	)
+
+	if err := views.Tpl.ExecuteTemplate(w, "flexible-index.html", viewModel); err != nil {
 		logging.TraceErrorf("failed rendering flexible-index.html: %v", err)
 		http.Error(w, "Internal Server Error", http.StatusInternalServerError)
 	}
@@ -70,7 +101,7 @@ func ReorderFlexibleIndex(w http.ResponseWriter, r *http.Request, u *models.User
 
 	normalizedOrder := normalizePanelOrder(req.Order, fallbackDim)
 	if len(normalizedOrder) == 0 {
-		normalizedOrder = append([]string(nil), defaultPanelOrder...)
+		normalizedOrder = append([]string(nil), views.FlexibleIndexCatalogOrder...)
 	}
 
 	if sim != nil {
@@ -84,45 +115,13 @@ func ReorderFlexibleIndex(w http.ResponseWriter, r *http.Request, u *models.User
 	})
 }
 
-func buildFlexiblePanels(order []string, fallbackDim string) []views.FlexibleIndexPanel {
-	if len(order) == 0 {
-		order = defaultPanelOrder
-	}
-
-	seen := make(map[string]struct{}, len(order))
-	panels := make([]views.FlexibleIndexPanel, 0, len(order))
-
-	for _, rawKey := range order {
-		id, dim, key := parsePanelKey(rawKey, fallbackDim)
-		if id == "" {
-			continue
-		}
-		if _, exists := seen[key]; exists {
-			continue
-		}
-
-		panel, ok := flexiblePanelTemplate(id, dim)
-		if !ok {
-			continue
-		}
-
-		seen[key] = struct{}{}
-		panels = append(panels, panel)
-	}
-
-	return panels
-}
-
 func normalizePanelOrder(order []string, fallbackDim string) []string {
 	seen := make(map[string]struct{}, len(order))
 	out := make([]string, 0, len(order))
 
 	for _, rawKey := range order {
-		id, dim, key := parsePanelKey(rawKey, fallbackDim)
-		if id == "" {
-			continue
-		}
-		if _, ok := flexiblePanelTemplate(id, dim); !ok {
+		_, key, ok := resolveCatalogSpec(rawKey, fallbackDim)
+		if !ok {
 			continue
 		}
 		if _, exists := seen[key]; exists {
@@ -135,32 +134,42 @@ func normalizePanelOrder(order []string, fallbackDim string) []string {
 	return out
 }
 
-func parsePanelKey(raw string, fallbackDim string) (id string, dim string, key string) {
+func resolveCatalogSpec(raw string, fallbackDim string) (views.PanelSpec, string, bool) {
 	raw = strings.TrimSpace(raw)
 	if raw == "" {
-		return "", "", ""
+		return views.PanelSpec{}, "", false
 	}
 
-	if base, explicitDim, ok := strings.Cut(raw, ":"); ok {
-		id = strings.TrimSpace(base)
-		dim = normalizeDimension(explicitDim)
-	} else {
-		id = raw
-		if panelSupportsDimension(id) {
-			dim = normalizeDimension(fallbackDim)
-			if dim == "" {
-				dim = "Size"
+	// Direct canonical match (e.g. "commodities", "industry_stock:Value").
+	if spec, ok := views.FlexibleIndexCatalog[raw]; ok {
+		return spec, spec.Key, true
+	}
+
+	// Legacy/bare key fallback: normalize "industry_stock" or "id:size" into id:Dimension.
+	if base, explicitDim, hasColon := strings.Cut(raw, ":"); hasColon {
+		id := strings.TrimSpace(base)
+		dim := normalizeDimension(explicitDim)
+		if id != "" && dim != "" {
+			key := id + ":" + dim
+			if spec, ok := views.FlexibleIndexCatalog[key]; ok {
+				return spec, spec.Key, true
 			}
+		}
+		return views.PanelSpec{}, "", false
+	}
+
+	if panelSupportsDimension(raw) {
+		dim := normalizeDimension(fallbackDim)
+		if dim == "" {
+			dim = "Size"
+		}
+		key := raw + ":" + dim
+		if spec, ok := views.FlexibleIndexCatalog[key]; ok {
+			return spec, spec.Key, true
 		}
 	}
 
-	if id == "" {
-		return "", "", ""
-	}
-	if dim == "" {
-		return id, "", id
-	}
-	return id, dim, id + ":" + dim
+	return views.PanelSpec{}, "", false
 }
 
 func panelSupportsDimension(id string) bool {
@@ -182,45 +191,5 @@ func normalizeDimension(dim string) string {
 		return "Price"
 	default:
 		return ""
-	}
-}
-
-func flexiblePanelTemplate(id string, dim string) (views.FlexibleIndexPanel, bool) {
-	switch id {
-	case "commodities":
-		return views.FlexibleIndexPanel{
-			ID:           "commodities",
-			Dimension:    "",
-			Title:        "Commodities",
-			DrilldownURL: "/views/commodities",
-			WidthClass:   "w3-col l12",
-		}, true
-
-	case "industry_stock":
-		if dim == "" {
-			dim = "Size"
-		}
-		return views.FlexibleIndexPanel{
-			ID:           "industry_stock",
-			Dimension:    dim,
-			Title:        fmt.Sprintf("Industry Stocks (%s)", dim),
-			DrilldownURL: fmt.Sprintf("/views/industry-stocks?dim=%s", dim),
-			WidthClass:   "w3-col l6",
-		}, true
-
-	case "class_stock":
-		if dim == "" {
-			dim = "Size"
-		}
-		return views.FlexibleIndexPanel{
-			ID:           "class_stock",
-			Dimension:    dim,
-			Title:        fmt.Sprintf("Class Stocks (%s)", dim),
-			DrilldownURL: fmt.Sprintf("/views/class-stocks?dim=%s", dim),
-			WidthClass:   "w3-col l6",
-		}, true
-
-	default:
-		return views.FlexibleIndexPanel{}, false
 	}
 }

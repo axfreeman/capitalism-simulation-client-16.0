@@ -4,41 +4,19 @@
 
 {{ $root := . }}
 <div id="flexible-panels" class="flex-grid">
-  {{ range .Panels }}
-    {{ $dim := .Dimension }}
-    {{ if not $dim }}{{ $dim = $root.DisplayDimension }}{{ end }}
-    {{ $key := .ID }}
-    {{ if .Dimension }}{{ $key = printf "%s:%s" .ID .Dimension }}{{ end }}
-
-    <section
-      class="flex-panel {{ if eq .WidthClass "w3-col l12" }}flex-panel--full{{ end }}"
-      data-panel-key="{{ $key }}"
-      data-panel-id="{{ .ID }}"
-      data-panel-dimension="{{ .Dimension }}"
-    >
-      <button
-        type="button"
-        class="flex-drag-handle"
-        draggable="true"
-        title="Drag to reorder {{ .Title }}"
-        aria-label="Drag to reorder {{ .Title }}"
-      >☰</button>
-
-      <div class="flex-panel__body">
-        {{ if eq .ID "commodities" }}
-          {{ template "commodity-table.html" $root }}
-        {{ else if eq .ID "industry_stock" }}
-          {{ if eq $dim "Size" }}{{ template "industry-table-sizes.html" $root }}{{ end }}
-          {{ if eq $dim "Value" }}{{ template "industry-table-values.html" $root }}{{ end }}
-          {{ if eq $dim "Price" }}{{ template "industry-table-prices.html" $root }}{{ end }}
-        {{ else if eq .ID "class_stock" }}
-          {{ if eq $dim "Size" }}{{ template "class-table-sizes.html" $root }}{{ end }}
-          {{ if eq $dim "Value" }}{{ template "class-table-values.html" $root }}{{ end }}
-          {{ if eq $dim "Price" }}{{ template "class-table-prices.html" $root }}{{ end }}
-        {{ end }}
-      </div>
-    </section>
+  {{ range $key := .ActivePanelOrder }}
+    {{ $spec := index $root.Catalog $key }}
+    {{ if $spec.TemplateName }}
+      <section
+        class="flex-panel {{ if $spec.FullWidth }}flex-panel--full{{ end }}"
+        data-panel-key="{{ $spec.Key }}"
+        data-panel-id="{{ $spec.ID }}"
+        data-panel-dimension="{{ $spec.Dimension }}"
+      >
+        <div class="flex-panel__body">
+          {{ renderPanel $spec.TemplateName $root }}
+        </div>
+      </section>
+    {{ end }}
   {{ end }}
 </div>
-
-<script src="/static/js/flexible-index.js"></script>
