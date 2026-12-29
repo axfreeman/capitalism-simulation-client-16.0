@@ -46,7 +46,6 @@ func main() {
 		"ClassStockCommodityLink":    views.ClassStockCommodityLink,
 		"StockClassLink":             views.StockClassLink,
 		"renderPanel": func(name string, data any) (template.HTML, error) {
-			log.Printf("renderPanel enter: name=%q tplNil=%v", name, views.Tpl == nil)
 			if name == "" {
 				return "", nil
 			}
