@@ -1,150 +1,188 @@
 (() => {
-  const grid = document.getElementById("flexible-panels");
-  if (!grid) return;
+  const canvas = document.getElementById("flexible-panels");
+  if (!canvas) return;
 
-  const REORDER_URL = "/flexible-index/reorder";
-  let draggedPanel = null;
-  let dragStartPoint = null;
+  const panels = Array.from(canvas.querySelectorAll(".flex-panel"));
+  if (!panels.length) return;
 
-  const getPanels = () => Array.from(grid.querySelectorAll(".flex-panel"));
+  let topZ = 10;
+  let hasInitializedLayout = false;
 
-  const getOrder = () =>
-    getPanels()
-      .map((el) => el.dataset.panelKey)
-      .filter(Boolean);
+  function setPanelPos(panel, x, y) {
+    panel.dataset.x = String(x);
+    panel.dataset.y = String(y);
+    panel.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+  }
 
-  const postOrder = async (order) => {
-    if (!Array.isArray(order) || order.length === 0) return false;
+  function updateCanvasBounds(panelsList) {
+    let maxBottom = 0;
 
-    try {
-      const resp = await fetch(REORDER_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ order }),
+    panelsList.forEach((panel) => {
+      const y = Number(panel.dataset.y || 0);
+      const height = panel.offsetHeight || 0;
+      maxBottom = Math.max(maxBottom, y + height);
+    });
+
+    canvas.style.minHeight = `${Math.max(480, maxBottom + 32)}px`;
+  }
+
+  function layoutInitialPanels(container, panelList) {
+    const gap = 14;
+    const canvasWidth = container.clientWidth || 960;
+    const fullPanels = panelList.filter((p) => p.classList.contains("flex-panel--full"));
+    const regularPanels = panelList.filter((p) => !p.classList.contains("flex-panel--full"));
+
+    // Measure while still in normal flow so auto-fit card dimensions are accurate.
+// Measure shrink-wrapped content widths while still in normal flow.
+    const sizes = new Map();
+    panelList.forEach((panel) => {
+      const prevWidth = panel.style.width;
+      const prevMaxWidth = panel.style.maxWidth;
+      panel.style.width = "max-content";
+      panel.style.maxWidth = `${canvasWidth}px`;
+
+      const rect = panel.getBoundingClientRect();
+      sizes.set(panel, {
+        width: Math.ceil(rect.width || panel.offsetWidth || 320),
+        height: Math.ceil(rect.height || panel.offsetHeight || 180),
       });
-      if (!resp.ok) {
-        console.error("Failed to persist panel order:", resp.status);
-        return false;
-      }
-      return true;
-    } catch (err) {
-      console.error("Error persisting panel order:", err);
-      return false;
-    }
-  };
 
-  const clearDropTargets = () => {
-    getPanels().forEach((el) => el.classList.remove("is-drop-target"));
-  };
+      panel.style.width = prevWidth;
+      panel.style.maxWidth = prevMaxWidth;
+    });
+    // Group regular panels into rows that fit inside canvasWidth.
+const maxPerRow = 3;
+const rows = [];
+let currentRow = [];
+let currentWidth = 0;
 
-  // Prevent browser ghost-drag on links inside panels while keeping normal clicks intact.
-  grid.querySelectorAll("a").forEach((link) => {
-    link.setAttribute("draggable", "false");
+regularPanels.forEach((panel) => {
+  const { width, height } = sizes.get(panel);
+  const nextWidth = currentRow.length === 0 ? width : currentWidth + gap + width;
+
+  if (
+    currentRow.length > 0 &&
+    (currentRow.length >= maxPerRow || nextWidth > canvasWidth)
+  ) {
+    rows.push(currentRow);
+    currentRow = [{ panel, width, height }];
+    currentWidth = width;
+  } else {
+    currentRow.push({ panel, width, height });
+    currentWidth = nextWidth;
+  }
+});
+if (currentRow.length > 0) {
+  rows.push(currentRow);
+}
+    let y = 0;
+    let maxBottom = 0;
+
+rows.forEach((row, rowIndex) => {
+  const rowWidth = row.reduce((sum, item, idx) => sum + item.width + (idx > 0 ? gap : 0), 0);
+  const rowHeight = row.reduce((max, item) => Math.max(max, item.height), 0);
+  const startX = Math.max(0, Math.floor((canvasWidth - rowWidth) / 2));
+
+  console.debug("flex-pack row", {
+    rowIndex,
+    canvasWidth,
+    rowWidth,
+    startX,
+    widths: row.map((item) => item.width),
   });
 
-  grid.addEventListener("pointerdown", (e) => {
-    if (e.target.closest(".flex-remove-btn, button, select, input, textarea")) {
-      dragStartPoint = null;
-      return;
-    }
-    dragStartPoint = { x: e.clientX, y: e.clientY };
-  });
+      let x = startX;
+      row.forEach(({ panel, width }) => {
+        setPanelPos(panel, x, y);
+        x += width + gap;
+      });
 
-  grid.addEventListener("dragstart", (e) => {
-    if (e.target.closest(".flex-remove-btn, button, select, input, textarea")) {
-      e.preventDefault();
-      return;
-    }
+      y += rowHeight + gap;
+      maxBottom = Math.max(maxBottom, y - gap);
+    });
+
+    fullPanels.forEach((panel) => {
+      const { height } = sizes.get(panel);
+      panel.style.boxSizing = "border-box";
+      panel.style.width = "100%";
+      setPanelPos(panel, 0, y);
+      y += height + gap;
+      maxBottom = Math.max(maxBottom, y - gap);
+    });
+
+    container.style.minHeight = `${Math.max(480, maxBottom + 32)}px`;
+  }
+
+  function runInitialLayout() {
+    if (hasInitializedLayout) return;
+    hasInitializedLayout = true;
+
+    // 1. Measure & pack before switching to position: absolute.
+    layoutInitialPanels(canvas, panels);
+
+    // 2. Enable freeform canvas mode.
+    canvas.classList.remove("flex-grid");
+    canvas.classList.add("flex-canvas--freeform");
+  }
+
+  if (document.readyState === "complete") {
+    runInitialLayout();
+  } else {
+    window.addEventListener("load", runInitialLayout, { once: true });
+  }
+
+  // 3. Generic pointer-event drag (allows overlap and preserves links/controls).
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
 
     const panel = e.target.closest(".flex-panel");
-    if (!panel) return;
+    if (!panel || !canvas.contains(panel)) return;
+    if (e.target.closest("a, button, input, select, textarea, label")) return;
 
-    // If the user is on a link and barely moved, let it behave like a click.
-    if (e.target.closest("a") && dragStartPoint) {
-      const dx = Math.abs(e.clientX - dragStartPoint.x);
-      const dy = Math.abs(e.clientY - dragStartPoint.y);
-      if (dx < 4 && dy < 4) {
-        e.preventDefault();
-        return;
-      }
+    e.preventDefault();
+
+    panel.style.zIndex = String(++topZ);
+
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const origX = Number(panel.dataset.x || 0);
+    const origY = Number(panel.dataset.y || 0);
+
+    try {
+      panel.setPointerCapture(e.pointerId);
+    } catch (_) {
+      // Ignore if synthetic/unsupported pointer id.
     }
-
-    draggedPanel = panel;
     panel.classList.add("is-dragging");
 
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", panel.dataset.panelKey || "");
-    }
-  });
+    const onMove = (moveEvent) => {
+      if (moveEvent.pointerId !== e.pointerId) return;
+      const nextX = Math.max(0, origX + (moveEvent.clientX - startX));
+      const nextY = Math.max(0, origY + (moveEvent.clientY - startY));
+      setPanelPos(panel, nextX, nextY);
+    };
 
-  grid.addEventListener("dragover", (e) => {
-    if (!draggedPanel) return;
-
-    const target = e.target.closest(".flex-panel");
-    if (!target || target === draggedPanel) return;
-
-    e.preventDefault();
-    clearDropTargets();
-    target.classList.add("is-drop-target");
-
-    if (e.dataTransfer) {
-      e.dataTransfer.dropEffect = "move";
-    }
-  });
-
-  grid.addEventListener("drop", async (e) => {
-    if (!draggedPanel) return;
-    e.preventDefault();
-
-    const target = e.target.closest(".flex-panel");
-    if (target && target !== draggedPanel) {
-      const rect = target.getBoundingClientRect();
-      const before = e.clientY < rect.top + rect.height / 2;
-      grid.insertBefore(draggedPanel, before ? target : target.nextSibling);
-      await postOrder(getOrder());
-    }
-
-    clearDropTargets();
-  });
-
-  grid.addEventListener("dragend", () => {
-    if (draggedPanel) {
-      draggedPanel.classList.remove("is-dragging");
-      draggedPanel = null;
-    }
-    dragStartPoint = null;
-    clearDropTargets();
-  });
-
-  // Remove panel and persist updated order
-  grid.addEventListener("click", async (e) => {
-    const btn = e.target.closest(".flex-remove-btn");
-    if (!btn) return;
-
-    const panel = btn.closest(".flex-panel");
-    if (!panel) return;
-
-    panel.remove();
-    await postOrder(getOrder());
-  });
-
-  // Add panel (deduped by data-panel-key) and reload so the server renders its partial
-  const addBtn = document.getElementById("add-panel-btn");
-  const addSelect = document.getElementById("add-panel-select");
-
-  if (addBtn && addSelect) {
-    addBtn.addEventListener("click", async () => {
-      const key = addSelect.value;
-      if (!key) return;
-
-      const existing = getOrder();
-      if (existing.includes(key)) return;
-
-      const ok = await postOrder([...existing, key]);
-      if (ok) {
-        window.location.reload();
+    const finish = (endEvent) => {
+      if (endEvent.pointerId !== e.pointerId) return;
+      panel.classList.remove("is-dragging");
+      try {
+        if (panel.hasPointerCapture(e.pointerId)) {
+          panel.releasePointerCapture(e.pointerId);
+        }
+      } catch (_) {
+        // Ignore if already released.
       }
-    });
-  }
+      canvas.removeEventListener("pointermove", onMove);
+      canvas.removeEventListener("pointerup", finish);
+      canvas.removeEventListener("pointercancel", finish);
+      panel.removeEventListener("pointermove", onMove);
+      panel.removeEventListener("pointerup", finish);
+      panel.removeEventListener("pointercancel", finish);
+      updateCanvasBounds(panels);
+    };
+
+    panel.addEventListener("pointermove", onMove);
+    panel.addEventListener("pointerup", finish);
+    panel.addEventListener("pointercancel", finish);
+  });
 })();

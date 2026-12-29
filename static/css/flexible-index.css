@@ -140,3 +140,24 @@
   object-fit: contain;
   vertical-align: middle;
 }
+.flex-canvas--freeform {
+  position: relative;
+  min-height: 1200px;
+  margin: 66px 10px 24px;
+  isolation: isolate;
+}
+
+.flex-canvas--freeform .flex-panel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.flex-canvas--freeform .flex-panel.is-dragging {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+  cursor: grabbing;
+}
